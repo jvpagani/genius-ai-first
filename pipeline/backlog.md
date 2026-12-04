@@ -3,7 +3,6 @@
 Uma linha por item, com critério de entrada e de saída. Item só vira escopo com o humano.
 
 ## Pipeline
-- Saída da Fase 1 — entra: pipeline escrita — sai: uma tarefa pequena e real da Fase 2 percorre encomenda, executor, conferência e entrega; um revisor novo começa em contexto limpo; editar arquivo protegido pede confirmação; "a partir de agora" vira regra; nenhum arquivo da pipeline passa de 150 linhas.
 - Configuração de checagem, build e publicação em `permissions.ask` — entra: cada encomenda que cria uma delas — sai: todas protegidas.
 - Checagem do teto de 150 linhas por arquivo da pipeline — entra: Fase 2 — sai: a checagem recusa arquivo acima do teto.
 - Checagem anticontaminação (PLAT-2) — entra: Fase 2 — sai: checagem ativa; a lista de termos passa para a configuração dela, e PLAT-2 aponta para lá.
