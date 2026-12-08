@@ -4,10 +4,9 @@ Uma linha por item, com critério de entrada e de saída. Item só vira escopo c
 
 ## Pipeline
 - Configuração de checagem, build e publicação em `permissions.ask` — entra: cada encomenda que cria uma delas — sai: todas protegidas.
+- Checagem do teto de 150 linhas por arquivo da pipeline — entra: Fase 2 — sai: a checagem recusa arquivo acima do teto.
+- Checagem anticontaminação (PLAT-2) — entra: Fase 2 — sai: checagem ativa; a lista de termos passa para a configuração dela, e PLAT-2 aponta para lá.
 - Hook por agente que bloqueia git de escrita nos subagentes (ideia não testada) — entra: um subagente usar git de escrita — sai: hook testado e adotado, ou descartado.
-- Escrita em arquivo protegido pelo shell (sed, heredoc, script) não pede confirmação; um executor da Fase 2 alterou assim `eslint.config.js` e `tools/checks/**` — entra: proposta ao humano (lei "protegido muda só por Edit/Write" ou hook que recuse a escrita pelo shell) — sai: decisão registrada.
-- Formato de commit: `subjectOf` (`tools/checks/commit-message.ts`) pula linha iniciada por `#` também no `pre-push`, onde a mensagem já é final (`-m "#12 corrige" -m "fix: x"` passa) — entra: próxima encomenda que tocar a checagem de commit — sai: assunto real sempre validado.
-- `tools/checks/module-places.ts` repete à mão a lógica de `rootPath` (`tools/checks/report.ts`) — entra: próxima encomenda que tocar o arquivo — sai: uma só implementação.
 
 ## Decisões adiadas
 - Infraestrutura: serviço e espaço na CDN separado do legado, host do repositório e CI, homologação, quem injeta a tag, nível de acesso aos canais — entra: antes da Fase 3 — sai: decisões do humano registradas.
@@ -18,8 +17,12 @@ Uma linha por item, com critério de entrada e de saída. Item só vira escopo c
 
 ## Stack aprovada
 Cada item sai quando o código o mostra.
+- pnpm + Node LTS — entra: Fase 2.
+- TypeScript estrito — entra: Fase 2.
+- ESLint + Prettier, com o plugin oficial do Tailwind para a ordem das classes — entra: Fase 2.
+- Vitest + happy-dom — entra: Fase 2.
 - esbuild por script próprio: um IIFE por ponto de entrada declarado; o metafile alimenta build incremental, manifesto e hash; o Tailwind roda numa etapa própria — entra: Fase 3.
-- Tailwind CSS v4, tokens via `@theme`, folha conforme STYLE-2 e STYLE-3; o plugin do Prettier passa a apontar a folha com `@theme` (`tailwindStylesheet`) — entra: Fase 3.
+- Tailwind CSS v4, tokens via `@theme`, folha conforme STYLE-2 e STYLE-3 — entra: Fase 3.
 - Preact — entra: Fase 4.
 - Playwright para captura e preview, injetando o script local na página real por interceptação de requisições — entra: Fase 5.
 

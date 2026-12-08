@@ -16,6 +16,6 @@
 - Como:
   - Não leia, abra, cite nem compare com o repositório legado.
   - Exemplo trazido de lá pelo humano é descrição de requisito, reescrita do zero.
-  - Termos recusados: a lista em `tools/checks/legacy-terms-config.ts`. Termo novo do legado entra lá quando aparecer.
+  - Termos recusados: `genius-plugins`. Termo novo do legado entra nesta lista quando aparecer.
 - Exceto: a própria lista.
-- Garantia: checagem de termos do legado.
+- Garantia: checagem prevista (termo da lista em qualquer arquivo). Até ela existir, o revisor.

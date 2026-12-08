@@ -22,7 +22,6 @@ Leia a regra antes de agir quando o gatilho bater. Na dúvida, leia.
 |---|---|
 | Criar ou alterar `.ts`, `.tsx`, `.js`, `.mjs` ou `.cjs`; criar qualquer pasta ou arquivo | `pipeline/rules/code.md` |
 | Criar ou alterar `.css`, `class`, `className`, `style` ou token de design; UI que aparece no canal | `pipeline/rules/styles.md` |
-| Criar pasta ou arquivo; import entre áreas, clientes ou scripts; `client.ts` ou `script.ts` | `pipeline/rules/structure.md` |
 | Seletor, global, endpoint, rota ou evento da plataforma ou de um canal; algo lembrado sem evidência; qualquer menção ao legado | `pipeline/rules/platform.md` |
 
 ## Reparo
