@@ -1,2 +1,7 @@
 allowBuilds:
-  lefthook: true
+  lefthook: false
+engineStrict: true
+minimumReleaseAge: 1440
+saveExact: true
+strictPeerDependencies: true
+verifyDepsBeforeRun: false

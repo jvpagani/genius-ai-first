@@ -1,23 +1,21 @@
-import { configDefaults, defineConfig } from "vitest/config";
+import type { ViteUserConfig } from 'vitest/config';
 
-export default defineConfig({
+const domTestFiles = [
+  'clients/**/*.test.{ts,tsx}',
+  'globals/**/*.test.{ts,tsx}',
+  'src/**/*.test.{ts,tsx}',
+];
+
+const unitTestFiles = ['tools/**/*.test.ts'];
+
+const config: ViteUserConfig = {
+  resolve: { tsconfigPaths: true },
   test: {
     projects: [
-      {
-        test: {
-          environment: "node",
-          include: ["tools/**/*.test.ts"],
-          name: "tools",
-        },
-      },
-      {
-        test: {
-          environment: "happy-dom",
-          exclude: [...configDefaults.exclude, ".scratch/**", "tools/**"],
-          include: ["**/*.test.{ts,tsx}"],
-          name: "dom",
-        },
-      },
+      { extends: true, test: { environment: 'node', include: unitTestFiles, name: 'unit' } },
+      { extends: true, test: { environment: 'happy-dom', include: domTestFiles, name: 'dom' } },
     ],
   },
-});
+};
+
+export default config;

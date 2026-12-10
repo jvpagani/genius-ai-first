@@ -1,15 +1,27 @@
 commit-msg:
-  jobs:
-    - name: commit-message
-      run: node tools/checks/commit-message.ts {1}
+  commands:
+    conventional-commits:
+      run: node tools/cli/index.ts commit-msg {1}
 
 pre-commit:
-  jobs:
-    - name: check
-      run: pnpm check
-
-pre-push:
-  jobs:
-    - name: pushed-commits
-      run: node tools/checks/pushed-commits.ts
-      use_stdin: true
+  parallel: true
+  commands:
+    format:
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    knip:
+      run: pnpm knip
+    lint:
+      glob: '*.{ts,tsx}'
+      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    lockfile:
+      glob: '{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}'
+      run: pnpm lockfile
+    secrets:
+      run: pnpm exec secretlint {staged_files}
+    test:
+      glob: '*.{ts,tsx}'
+      run: pnpm exec vitest related --run --passWithNoTests {staged_files}
+    typecheck:
+      run: pnpm typecheck
+    validate:
+      run: pnpm validate

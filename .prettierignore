@@ -1,3 +1,1 @@
-*.md
-.claude/**/*.json
 pnpm-lock.yaml

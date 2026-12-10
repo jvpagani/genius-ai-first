@@ -1,41 +1,17 @@
 {
   "autoMemoryEnabled": false,
   "permissions": {
-    "ask": [
-      "Bash(git checkout *)",
-      "Bash(git clean *)",
-      "Bash(git commit *)",
-      "Bash(git push *)",
-      "Bash(git reset *)",
-      "Bash(git restore *)",
-      "Bash(git stash *)",
-      "Edit(/.claude/**)",
-      "Edit(/.gitattributes)",
-      "Edit(/.node-version)",
-      "Edit(/.npmrc)",
-      "Edit(/.prettierignore)",
-      "Edit(/.secretlintignore)",
-      "Edit(/.secretlintrc*)",
-      "Edit(/CLAUDE.md)",
-      "Edit(/eslint.config.*)",
-      "Edit(/lefthook.yml)",
-      "Edit(/package.json)",
-      "Edit(/pnpm-workspace.yaml)",
-      "Edit(/prettier.config.*)",
-      "Edit(/tools/checks/**)",
-      "Edit(/tools/meta/contract.ts)",
-      "Edit(/tools/meta/read.ts)",
-      "Edit(/tools/meta/slugs.ts)",
-      "Edit(/tools/meta/validate.ts)",
-      "Edit(/tsconfig*.json)",
-      "Edit(/vitest.config.*)",
-      "PowerShell(git checkout *)",
-      "PowerShell(git clean *)",
-      "PowerShell(git commit *)",
-      "PowerShell(git push *)",
-      "PowerShell(git reset *)",
-      "PowerShell(git restore *)",
-      "PowerShell(git stash *)"
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean -fd *)",
+      "Bash(git clean -fdx *)",
+      "PowerShell(git push --force *)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(git clean -fd *)",
+      "PowerShell(git clean -fdx *)"
     ]
   }
 }
