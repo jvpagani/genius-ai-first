@@ -61,22 +61,13 @@ Falhas nunca são engolidas em silêncio sem tratamento consciente, nem derrubam
 
 ### BAS-05 · Tipagem estrita sem escapes silenciosos
 
-Todo código autoral é escrito em TypeScript estrito (`.ts` ou `.tsx` quando houver JSX). Escapes que desligam ou contornam o verificador de tipos são proibidos.
+Todo código autoral é TypeScript estrito (`.ts`, ou `.tsx` quando houver JSX). Escapes que desligam ou contornam o verificador de tipos são proibidos.
 
-- **Quando se aplica:** todo código em `src/`, `clients/`, `globals/`, `tools/` e arquivos de teste ou configuração.
-- **Como aplicar:**
-  - Ative no `tsconfig.json`:
-    - `strict: true`
-    - `noUncheckedIndexedAccess: true`
-  - Escapes proibidos:
-    - `any` explícito ou implícito;
-    - `@ts-ignore` e `@ts-nocheck`;
-    - `@ts-expect-error` sem justificativa concreta de bug externo em biblioteca;
-    - coerções com `as` para contornar tipos incompatíveis.
 - **Exceções:**
   - `as const` para inferência literal.
-  - Estreitamento após validação real em tempo de execução ou *type guard* verificado.
-- **Verificação:** checagem de tipos + `typescript-eslint`.
+  - Estreitamento após validação real em tempo de execução ou _type guard_ verificado.
+  - `@ts-expect-error` apenas com justificativa concreta de bug externo em biblioteca.
+- **Verificação:** garantida por `pnpm check` (`tsc` estrito com `noUncheckedIndexedAccess` e `typescript-eslint`); a correção de cada _type guard_ e a justificativa de `@ts-expect-error` passam por revisão independente.
 
 > **Por quê:** o compilador de tipos é a primeira barreira contra defeitos antes que um script chegue a centenas de canais.
 
@@ -84,12 +75,10 @@ Todo código autoral é escrito em TypeScript estrito (`.ts` ou `.tsx` quando ho
 
 ### BAS-06 · Zero comentários em código autoral
 
-Não escreva comentários em código autoral (linha, bloco, JSDoc, código comentado ou rodapés com tag `<script>`/`<link>`).
+Não escreva comentários em código autoral, nem diretivas inline de ferramenta, sem jamais afrouxar a configuração para contornar uma checagem.
 
-- **Quando se aplica:** todo código em `src/`, `clients/`, `globals/` e `tools/`.
-- **Exceções:**
-  - Diretivas estritamente exigidas por ferramenta quando não houver alternativa via configuração, sem jamais suprimir regras de qualidade.
-- **Verificação:** regra de lint + revisão independente.
+- **Exceções:** `@ts-expect-error` com justificativa, nos termos de `BAS-05`.
+- **Verificação:** garantida por `pnpm lint` (`genius/no-comments` com `noInlineConfig`).
 
 > **Por quê:** comentários envelhecem sem verificação automática e competem com o código; rastreio de chamado mora em `plugin.ts`, no commit e no comentário HTML gerado para o Autódromo (`QUA-06`).
 
@@ -97,13 +86,9 @@ Não escreva comentários em código autoral (linha, bloco, JSDoc, código comen
 
 ### BAS-07 · Imports obrigatórios por alias sem caminhos relativos
 
-Toda importação interna usa o alias oficial configurado para a camada. Importações relativas (`./` ou `../`) são proibidas.
+Toda importação interna usa o alias da camada definido em `tsconfig.json`, pela superfície pública de `EST-02`. Importações relativas são proibidas.
 
-- **Quando se aplica:** `import`, `import type`, `export ... from` e `import()` dinâmico.
-- **Como aplicar:**
-  - Importe camadas compartilhadas apenas pela superfície pública definida em `EST-02`.
-  - Pacotes externos são sempre importados pelo nome oficial do pacote.
-- **Verificação:** regra de ESLint bloqueando caminhos relativos + checagem de tipos.
+- **Verificação:** garantida por `pnpm lint` (`genius/no-relative-imports` e `genius/layer-boundaries`).
 
 > **Por quê:** aliases tornam a origem de cada dependência inequívoca, facilitam auditoria de fronteiras e evitam retrabalho ao mover pastas.
 
@@ -111,14 +96,11 @@ Toda importação interna usa o alias oficial configurado para a camada. Importa
 
 ### BAS-08 · Configurações em TypeScript e ordem alfabética
 
-Arquivos de configuração executáveis usam TypeScript com exportação padrão via constante tipada, e elementos sem ordem semântica seguem ordem alfabética.
+Configurações executáveis usam TypeScript com exportação padrão via constante tipada (exceto as que a ferramenta exige em JSON/YAML, como `tsconfig.json`, `package.json` e `lefthook.yml`). A ordem alfabética do Perfectionist vale sem exceção caso a caso.
 
-- **Quando se aplica:**
-  - Configurações executáveis suportadas pela versão instalada (`eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `knip.ts`, bundler).
-  - Ordenação de imports, chaves de objeto, propriedades de tipo/interface e listas independentes.
-- **Exceções:**
-  - Arquivos que a ferramenta exige em JSON/YAML/JS puro (`tsconfig.json`, `package.json`, workflows).
-  - Ordem com significado funcional ou visual (execução, dependência de inicialização, cascata CSS, ordem de exibição ao usuário em menus/formulários/unidades e ordenação oficial de classes utilitárias).
-- **Verificação:** checagem de tipos + ESLint com Perfectionist alfabético + Prettier.
+- **Como aplicar:**
+  - Quando a ordem tiver significado funcional ou visual (execução, inicialização, exibição ao usuário), expresse-a em estrutura que o linter não reordena: array (fora de `.includes()`) ou sequência de instruções. Nunca dependa da posição de chaves de objeto, membros de `Set`/`Map`, propriedades de tipo ou membros de união.
+  - Cascata CSS e ordem de classes utilitárias seguem a ferramenta oficial da stack de UI quando ela for adotada.
+- **Verificação:** ordem garantida por `pnpm lint` (Perfectionist `recommended-alphabetical`); formato das configurações por revisão independente.
 
-> **Por quê:** configurações tipadas evitam erros silenciosos nas ferramentas e uma ordenação determinística elimina ruído nos diffs.
+> **Por quê:** configurações tipadas evitam erros silenciosos nas ferramentas e uma ordenação determinística, sem exceções manuais, elimina ruído nos diffs.

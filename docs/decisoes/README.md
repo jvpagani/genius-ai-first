@@ -15,15 +15,19 @@ Esta pasta guarda decisões técnicas duradouras que o código sozinho não expl
 - **Status:** Proposta | Aceita | Substituída por NNNN
 
 ## Contexto
+
 <Qual problema real ou restrição do Genius/Autódromo motivou a decisão, em 2 a 4 linhas.>
 
 ## Decisão
+
 <O que foi escolhido de forma objetiva.>
 
 ## Alternativas descartadas e motivo
+
 - **<Alternativa>:** <por que não foi adotada.>
 
 ## Consequências
+
 - <Impactos diretos em código, build, operação ou limites assumidos.>
 ```
 

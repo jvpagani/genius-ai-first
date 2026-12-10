@@ -43,11 +43,11 @@ Fora desses casos, decida dentro das regras e destaque na entrega apenas escolha
 
 Use o menor nível capaz de lidar com o julgamento exigido pela tarefa:
 
-| Nível | Perfil da tarefa | Exemplos no Genius |
-| :--- | :--- | :--- |
-| **`executor-rapido`** | Execução direta e mecânica, com padrão inequívoco ou ajuste localizado | Trocar dado de cliente no topo de entrypoint existente, instanciar plugin pronto de `src/plugins/` para um novo cliente, correção pontual de lint/tipo ou achado simples diagnosticado |
-| **`executor-padrao`** | Fluxo normal com autonomia para pesquisar, decidir estrutura local, implementar e testar | Novo plugin de cliente, promoção de 2ª ocorrência para `src/plugins/`, novo componente em `src/ui/`, testes unitários/DOM, refatoração local |
-| **`executor-avancado`** | Alta complexidade estrutural, garantias críticas ou investigação sem causa óbvia | Configuração inicial do repositório, build/bundler/validador do Autódromo, novo adaptador em `src/autodromo/`, interceptação de formulários/leads, tracking/analytics, defeito profundo |
+| Nível                   | Perfil da tarefa                                                                         | Exemplos no Genius                                                                                                                                                                      |
+| :---------------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`executor-rapido`**   | Execução direta e mecânica, com padrão inequívoco ou ajuste localizado                   | Trocar dado de cliente no topo de entrypoint existente, instanciar plugin pronto de `src/plugins/` para um novo cliente, correção pontual de lint/tipo ou achado simples diagnosticado  |
+| **`executor-padrao`**   | Fluxo normal com autonomia para pesquisar, decidir estrutura local, implementar e testar | Novo plugin de cliente, promoção de 2ª ocorrência para `src/plugins/`, novo componente em `src/ui/`, testes unitários/DOM, refatoração local                                            |
+| **`executor-avancado`** | Alta complexidade estrutural, garantias críticas ou investigação sem causa óbvia         | Configuração inicial do repositório, build/bundler/validador do Autódromo, novo adaptador em `src/autodromo/`, interceptação de formulários/leads, tracking/analytics, defeito profundo |
 
 - Risco alto pede **revisão independente** (`ia/revisao.md`), não necessariamente nível máximo.
 - Em tarefas multifase em camadas diferentes (ex.: criar adaptador em `src/autodromo/` e depois o plugin do cliente), execute uma fase coesa por vez em sequência.
@@ -71,20 +71,25 @@ Escopo:
 <área do repositório, cliente/produto ou módulo onde o trabalho acontece>
 
 Critérios de aceitação:
+
 - <comportamento observável esperado no canal ou ferramenta>
 - <casos defensivos obrigatórios: âncora ausente, dupla execução, re-renderização ou falha>
 - <checagens de escopo a validar>
 
 Invariantes e evidências:
+
 - <dados exatos do cliente, contratos externos e evidências conferidas do Autódromo (seletor, meta, fixture)>
 
 Protegidos autorizados:
+
 - <apenas se a tarefa exigir alterar caminhos de ia/fatos.md, com o motivo>
 
 Regras aplicáveis:
+
 - <arquivos de ia/regras/ relevantes + ia/mapa.md>
 
 Contexto de tentativa anterior:
+
 - <somente em retrabalho: o que falhou, evidência concreta ou achados de revisão>
 ```
 

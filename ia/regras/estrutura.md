@@ -28,19 +28,21 @@ genius-ai-first/
 │           └── <acao-elemento-local>/
 │               ├── plugin.ts        # Metadados do plugin (chamado, produto, páginas, status)
 │               ├── entry.ts(x)      # Único entrypoint compilado (dados no topo + composição)
-│               └── *.test.ts(x)     # Testes do plugin
+│               ├── entry.test.ts(x) # Testes do entrypoint
+│               └── <unidade>/       # Opcional: unidades internas do plugin (EST-07)
 ├── globals/
 │   └── <produtos|marcas>/<escopo>/<acao-elemento-local>/
 │       ├── plugin.ts                # Metadados do entrypoint global
 │       ├── entry.ts(x)              # Único entrypoint compilado (zero dado de cliente)
-│       └── *.test.ts(x)             # Testes do plugin global
+│       ├── entry.test.ts(x)         # Testes do entrypoint
+│       └── <unidade>/               # Opcional: unidades internas do plugin (EST-07)
 ├── fixtures/
 │   └── <cliente-slug>/<pagina>/     # Capturas sanitizadas de páginas reais (evidência e testes)
 └── tools/                           # Build, validação de metadados/slugs, inventário e gerador de trecho
 ```
 
 - **Exceções:** arquivos de configuração na raiz exigidos pelas ferramentas adotadas (`package.json`, `tsconfig.json`, `eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `knip.ts`, `.gitignore`, `.gitattributes`, etc.).
-- **Verificação:** checagem de estrutura + revisão independente.
+- **Verificação:** garantida por `pnpm validate` (áreas, arquivos permitidos na raiz e composição das pastas de plugin).
 
 > **Por quê:** pastas fechadas impedem rascunhos soltos na raiz, separam código compilável de bibliotecas internas e permitem que qualquer agente localize tudo em segundos.
 
@@ -54,10 +56,10 @@ Cada camada só importa as camadas autorizadas abaixo dela, sempre pela superfí
   - `src/core` → não importa nenhuma outra área interna.
   - `src/autodromo` e `src/ui` → podem importar `src/core`.
   - `src/plugins` → pode importar `src/core`, `src/autodromo` e `src/ui`.
-  - `clients/<cliente>/<produto>/<slug>` → pode importar `src/*`, `clients/<cliente>/client.ts` e arquivos da própria pasta do plugin; **nunca** outro cliente nem outro plugin de cliente.
-  - `globals/<escopo>/<slug>` → pode importar `src/*` e arquivos da própria pasta; **nunca** `clients/*` nem outro entrypoint.
+  - `clients/<cliente>/<produto>/<slug>` → pode importar `src/*`, `clients/<cliente>/client.ts` e unidades da própria pasta do plugin (incluindo subpastas internas); **nunca** outro cliente nem outro plugin de cliente.
+  - `globals/<escopo>/<slug>` → pode importar `src/*` e unidades da própria pasta do plugin (incluindo subpastas internas); **nunca** `clients/*` nem outro entrypoint.
   - `tools/` → pode importar `src/` e metadados; nenhuma área de `src/`, `clients/` ou `globals/` importa código executável de `tools/` (apenas `import type` em `client.ts` e `plugin.ts`, se o contrato morar em `tools/`).
-- **Verificação:** regra de lint + revisão independente.
+- **Verificação:** garantida por `pnpm lint` (`genius/layer-boundaries`).
 
 > **Por quê:** impedir acoplamento cruzado entre clientes garante que corrigir ou remover um plugin nunca quebre silenciosamente o site de outro cliente.
 
@@ -123,3 +125,32 @@ Este repositório nasce limpo e cobre exclusivamente código, testes, ferramenta
 - **Verificação:** varredura de segredos + checagem de estrutura + revisão independente.
 
 > **Por quê:** manter mídia pesada, legado e código no mesmo repositório inchou o histórico antigo para gigabytes e degradou o contexto dos agentes.
+
+---
+
+### EST-07 · Uma unidade por pasta
+
+Cada unidade de código (módulo, componente, validador, schema, regra de lint, comando) mora em sua própria pasta, com a implementação em `index.ts(x)` e o teste colado em `index.test.ts(x)`. Arquivos soltos agrupados lado a lado dentro de uma mesma pasta são proibidos.
+
+- **Quando se aplica:** `src/`, `tools/` e as unidades internas de plugins em `clients/` e `globals/`.
+- **Como aplicar:**
+  - Pasta de unidade contém apenas `index.ts(x)`, `index.test.ts(x)` e, se necessário, sub-unidades no mesmo padrão.
+  - Pasta agrupadora contém apenas pastas de unidade; a camada de `src/` que exige superfície pública (`EST-02`) é ela própria uma unidade com `index.ts`.
+  - Pasta de plugin (`clients/<cliente>/<produto>/<slug>/` e `globals/<produtos|marcas>/<escopo>/<slug>/`) mantém `plugin.ts`, `entry.ts(x)` e `entry.test.ts(x)` na raiz e pode ter subpastas de unidade internas, importáveis apenas pelo próprio plugin.
+- **Exemplo:**
+
+```text
+tools/
+└── metadata/                # Agrupador: contém apenas pastas de unidade
+    ├── client-schema/
+    │   ├── index.ts
+    │   └── index.test.ts
+    └── loader/
+        ├── index.ts
+        └── index.test.ts
+```
+
+- **Exceções:** arquivos de contrato com nome fixo (`client.ts`, `plugin.ts`, `entry.ts(x)`), configurações da raiz (`EST-01`) e dados em `fixtures/`.
+- **Verificação:** garantida por `pnpm validate` (estrutura) e `pnpm lint` (`genius/layer-boundaries`); a granularidade de cada unidade passa por revisão independente.
+
+> **Por quê:** uma pasta por unidade torna cada módulo localizável pelo nome, mantém o teste ao lado do código que ele cobre e impede pastas que crescem como depósito de arquivos soltos.

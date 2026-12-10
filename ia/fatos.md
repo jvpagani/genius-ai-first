@@ -10,26 +10,36 @@ Guarda exclusivamente informações verificadas que os agentes precisam para ope
 
 ## Checagens obrigatórias
 
-Nenhum comando executável foi configurado ainda. Ao concluir a configuração inicial, registre aqui **apenas comandos efetivamente executados e verificados**:
+Registre aqui **apenas comandos efetivamente executados e verificados**. Build incremental e compatibilidade com o Autódromo ainda não existem (etapa seguinte da configuração inicial).
+
+### Instalação (máquina nova ou clone limpo; instala os hooks pre-commit e commit-msg)
+
+```bash
+pnpm install --frozen-lockfile
+```
 
 ### Completas (portão final do Orquestrador)
 
 ```bash
-# Preencher na configuração inicial com os comandos verificados, cobrindo:
-# - formatação
-# - lint (regras tipadas, ordenação, imports por alias, zero comentários)
-# - verificação de tipos estrita
-# - validação de metadados e similaridade de slugs de clientes
-# - varredura de segredos e código morto
-# - testes automatizados (unitários e DOM)
-# - build incremental dos entrypoints declarados (+ compatibilidade Autódromo)
+pnpm check
 ```
 
 ### Por escopo (usadas pelos implementadores durante a tarefa)
 
 ```bash
-# Preencher na configuração inicial com comandos filtrados por pasta, arquivo ou entrypoint.
+pnpm lockfile
+pnpm exec prettier --check <caminho...>
+pnpm format:fix
+pnpm lint <caminho...>
+pnpm typecheck
+pnpm validate
+pnpm test <filtro-de-caminho>
+pnpm exec secretlint <caminho...>
+pnpm knip
+pnpm inventory [--client <slug>|global:<grupo>/<escopo>] [--product <código>] [--status <status>]
 ```
+
+`typecheck`, `validate` e `knip` sempre analisam o projeto inteiro.
 
 ## Caminhos protegidos
 
@@ -48,10 +58,21 @@ docs/decisoes/**
 src/**
 globals/**
 tools/**
-# Acrescentar na configuração inicial os caminhos reais criados na raiz:
-# - manifestos de pacotes e lockfile (package.json, pnpm-lock.yaml, etc.)
-# - configurações de compilador, lint, formato, testes, build e git hooks
-# - workflows de CI/CD (.github/**)
+package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.node-version
+tsconfig.json
+eslint.config.ts
+prettier.config.ts
+.prettierignore
+vitest.config.ts
+knip.ts
+.secretlintrc.json
+lefthook.yml
+.gitattributes
+.gitignore
+.github/**
 ```
 
 ## Armadilhas conhecidas
@@ -60,4 +81,3 @@ Registre aqui **apenas** armadilhas concretas verificadas que o código ou as fe
 
 - **Validador de scripts do Autódromo Clássico:** ao salvar uma tag `<script src>` num canal do Autódromo Clássico, a plataforma baixa e processa o arquivo com `Uglifier.compile(conteúdo, harmony: true)` (`uglifier` 4.1.20 em `autodromo_eleanor`). Sintaxes não suportadas por essa versão (como `??`, `?.`) e determinados padrões (como o middleware `size` do `@floating-ui/dom`) fazem o Autódromo recusar o salvamento da tag. O build deve respeitar essa restrição (`ATD-06`) até confirmação de que ela não se aplica mais.
 - **Preview do Autódromo altera o caminho da URL:** em ambientes de preview (`*.autodromo.app`), o `pathname` inicia com `/<slug-do-canal>/...`. Nunca compare `window.location.pathname` por igualdade exata; use sempre adaptador próprio em `src/autodromo/` (`ATD-03`).
-- **Fim de linha no Windows (CRLF):** repositórios operados em Windows com `core.autocrlf=true` falham em checagens de formato se não houver `.gitattributes` fixando `eol=lf`. Garantir `.gitattributes` na configuração inicial.

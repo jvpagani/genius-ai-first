@@ -48,13 +48,13 @@ O repositório legado (7.277 commits entre maio/2022 e dezembro/2026; 7.744 arqu
 
 ### Separação: Núcleo (vai para o novo modelo) vs. Legado (fica para trás)
 
-| Núcleo funcional (preservar como conceito) | Legado (não migrar) |
-| :--- | :--- |
+| Núcleo funcional (preservar como conceito)                                                               | Legado (não migrar)                                                                              |
+| :------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
 | Separação estrita entre código reutilizável/global (zero dado de cliente) e entrypoints finos de cliente | Código antigo em `.js` cru, jQuery, `legado.autoforce.com.br` e os 7.744 arquivos do repo antigo |
-| Conhecimento tipado e verificado do Autódromo (produtos, Clássico vs. Workspace, preview, Uglifier) | Seletores/globais presumidos sem evidência e dados de cliente hardcoded em globais |
-| Bundles IIFE autocontidos + isolamento de CSS + resiliência a re-renderização e dupla execução | Compilar módulos internos como saída pública e `aws s3 sync ./ --delete` |
-| Build incremental por grafo de dependências com falha dura | Cache por hash de arquivo único (hack de espaço em branco) e build que ignora falhas |
-| Registro canônico de clientes/plugins + geração automática de trecho `<script defer>` | 294 pastas com slugs duplicados, `cards.md`, arquivos soltos na raiz e 2,7 GB de mídia no Git |
+| Conhecimento tipado e verificado do Autódromo (produtos, Clássico vs. Workspace, preview, Uglifier)      | Seletores/globais presumidos sem evidência e dados de cliente hardcoded em globais               |
+| Bundles IIFE autocontidos + isolamento de CSS + resiliência a re-renderização e dupla execução           | Compilar módulos internos como saída pública e `aws s3 sync ./ --delete`                         |
+| Build incremental por grafo de dependências com falha dura                                               | Cache por hash de arquivo único (hack de espaço em branco) e build que ignora falhas             |
+| Registro canônico de clientes/plugins + geração automática de trecho `<script defer>`                    | 294 pastas com slugs duplicados, `cards.md`, arquivos soltos na raiz e 2,7 GB de mídia no Git    |
 
 ---
 

@@ -43,14 +43,14 @@ Quando duas fontes divergem, prevalece a primeira nesta ordem: **regra vigente >
 
 Leia apenas o estritamente aplicável ao escopo da tarefa:
 
-| Escopo ou gatilho | Arquivo | Quando ler |
-| :--- | :--- | :--- |
-| Fatos e checagens | `ia/fatos.md` | Toda tarefa: estado da pipeline, comandos verificados, caminhos protegidos e armadilhas |
-| Mapa de capacidades | `ia/mapa.md` | Antes de criar ou alterar qualquer plugin, módulo compartilhado ou adaptador |
-| Pendências fora de escopo | `ia/pendencias.md` | Ao entender o pedido e ao registrar itens adiados |
-| Engenharia e TypeScript | `ia/regras/base.md` | Toda alteração em código ou configuração executável |
-| Estrutura, nomes e anti-duplicação | `ia/regras/estrutura.md` | Ao criar ou mover pastas/arquivos, clientes, metadados ou promover código |
-| Contrato com o Autódromo | `ia/regras/autodromo.md` | Toda customização de canal, adaptador do Autódromo, UI ou estilo injetado |
-| Visual e interface (frontend) | `ia/regras/visual.md` | Ao criar ou alterar componentes de UI, JSX/TSX, estilos, ícones ou animações |
-| Testes, build e publicação | `ia/regras/qualidade.md` | Ao escrever testes, ajustar build/checagens ou preparar entrega/publicação |
-| Análise inicial e decisões | `docs/analise-e-decisoes.md` | Apenas para contexto arquitetural de fundação (não é leitura obrigatória por tarefa) |
+| Escopo ou gatilho                  | Arquivo                      | Quando ler                                                                              |
+| :--------------------------------- | :--------------------------- | :-------------------------------------------------------------------------------------- |
+| Fatos e checagens                  | `ia/fatos.md`                | Toda tarefa: estado da pipeline, comandos verificados, caminhos protegidos e armadilhas |
+| Mapa de capacidades                | `ia/mapa.md`                 | Antes de criar ou alterar qualquer plugin, módulo compartilhado ou adaptador            |
+| Pendências fora de escopo          | `ia/pendencias.md`           | Ao entender o pedido e ao registrar itens adiados                                       |
+| Engenharia e TypeScript            | `ia/regras/base.md`          | Toda alteração em código ou configuração executável                                     |
+| Estrutura, nomes e anti-duplicação | `ia/regras/estrutura.md`     | Ao criar ou mover pastas/arquivos, clientes, metadados ou promover código               |
+| Contrato com o Autódromo           | `ia/regras/autodromo.md`     | Toda customização de canal, adaptador do Autódromo, UI ou estilo injetado               |
+| Visual e interface (frontend)      | `ia/regras/visual.md`        | Ao criar ou alterar componentes de UI, JSX/TSX, estilos, ícones ou animações            |
+| Testes, build e publicação         | `ia/regras/qualidade.md`     | Ao escrever testes, ajustar build/checagens ou preparar entrega/publicação              |
+| Análise inicial e decisões         | `docs/analise-e-decisoes.md` | Apenas para contexto arquitetural de fundação (não é leitura obrigatória por tarefa)    |

@@ -33,11 +33,13 @@ Avalie exclusivamente o código criado ou alterado nesta tarefa, em 6 frentes ob
 Nenhum achado candidato pode ser reportado sem passar pelos **3 filtros** abaixo:
 
 ### Filtro 1 · Leitura obrigatória fora do diff
+
 Antes de afirmar que falta validação, proteção, tratamento de erro, evidência ou reuso, leia o código adjacente fora do diff: adaptadores em `src/autodromo/`, utilitários em `src/core/`, entrypoints chamadores, schemas compartilhados e `fixtures/`.
 
 > **Por quê:** a maioria dos falsos positivos em revisões por IA nasce de analisar o trecho alterado isoladamente, ignorando garantias já aplicadas em camadas vizinhas.
 
-### Filtro 2 · Tentativa ativa de auto-refutação (*Disproof*)
+### Filtro 2 · Tentativa ativa de auto-refutação (_Disproof_)
+
 Para cada suspeita, tente primeiro **provar que o código já está correto** considerando:
 
 - garantias do sistema de tipos ou validação na fronteira anterior;
@@ -47,6 +49,7 @@ Para cada suspeita, tente primeiro **provar que o código já está correto** co
 Se a defesa do código se sustentar — ou se você não conseguir demonstrar uma falha concreta (`entrada -> execução real -> efeito errado`) nem violação literal de regra com ID — **descarte o achado em silêncio**.
 
 ### Filtro 3 · Exclusões absolutas (nunca é achado)
+
 Proibido reportar:
 
 - cenário hipotético ("e se no futuro...") sem caminho real de disparo;

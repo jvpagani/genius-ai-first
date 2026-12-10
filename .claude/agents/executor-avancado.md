@@ -1,6 +1,6 @@
 ---
 name: executor-avancado
-description: "Implementador nível 3 (avançado): configuração inicial do repositório, build/bundler/validador do Autódromo, adaptadores em src/autodromo/, interceptação de conversão/leads, tracking/analytics e investigação de defeitos complexos. Acionado pelo orquestrador via ia/fluxo.md."
+description: 'Implementador nível 3 (avançado): configuração inicial do repositório, build/bundler/validador do Autódromo, adaptadores em src/autodromo/, interceptação de conversão/leads, tracking/analytics e investigação de defeitos complexos. Acionado pelo orquestrador via ia/fluxo.md.'
 model: opus
 effort: medium
 tools:

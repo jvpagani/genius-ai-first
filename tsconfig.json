@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "erasableSyntaxOnly": true,
+    "exactOptionalPropertyTypes": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "paths": {
+      "@/autodromo": ["./src/autodromo"],
+      "@/autodromo/*": ["./src/autodromo/*"],
+      "@/clients/*": ["./clients/*"],
+      "@/core": ["./src/core"],
+      "@/core/*": ["./src/core/*"],
+      "@/globals/*": ["./globals/*"],
+      "@/plugins/*": ["./src/plugins/*"],
+      "@/tools/*": ["./tools/*"],
+      "@/ui": ["./src/ui"],
+      "@/ui/*": ["./src/ui/*"]
+    },
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2023",
+    "types": ["node"],
+    "verbatimModuleSyntax": true
+  },
+  "exclude": ["coverage", "dist", "node_modules"],
+  "include": ["**/*.ts", "**/*.tsx"]
+}

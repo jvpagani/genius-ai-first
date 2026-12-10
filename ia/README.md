@@ -14,17 +14,17 @@ Esta pasta (`ia/`) define como agentes de IA planejam, implementam, testam, revi
 
 ## Onde encontrar cada coisa
 
-| O que você procura | Onde está |
-| :--- | :--- |
-| Pré-requisitos, instalação e comandos operacionais | `README.md` na raiz |
-| Contrato carregado em toda sessão | `AGENTS.md` (importado por `CLAUDE.md`) |
-| Capacidades, módulos e plugins reutilizáveis existentes | `ia/mapa.md` |
-| Estado da pipeline, checagens verificadas, protegidos e armadilhas | `ia/fatos.md` |
-| Regras técnicas e contrato com o Autódromo | `ia/regras/` |
-| Itens fora de escopo, propostas e dívidas aprovadas | `ia/pendencias.md` |
-| Decisões arquiteturais duradouras e análise inicial | `docs/analise-e-decisoes.md` e `docs/decisoes/` |
-| Configuração do Claude Code | `.claude/` |
-| Histórico de mudanças e motivos | `git log` |
+| O que você procura                                                 | Onde está                                       |
+| :----------------------------------------------------------------- | :---------------------------------------------- |
+| Pré-requisitos, instalação e comandos operacionais                 | `README.md` na raiz                             |
+| Contrato carregado em toda sessão                                  | `AGENTS.md` (importado por `CLAUDE.md`)         |
+| Capacidades, módulos e plugins reutilizáveis existentes            | `ia/mapa.md`                                    |
+| Estado da pipeline, checagens verificadas, protegidos e armadilhas | `ia/fatos.md`                                   |
+| Regras técnicas e contrato com o Autódromo                         | `ia/regras/`                                    |
+| Itens fora de escopo, propostas e dívidas aprovadas                | `ia/pendencias.md`                              |
+| Decisões arquiteturais duradouras e análise inicial                | `docs/analise-e-decisoes.md` e `docs/decisoes/` |
+| Configuração do Claude Code                                        | `.claude/`                                      |
+| Histórico de mudanças e motivos                                    | `git log`                                       |
 
 ## Estrutura de `ia/`
 
@@ -51,5 +51,5 @@ ia/
 ## Como evoluir a pipeline
 
 - A pipeline é **congelada por padrão**: agentes não criam regras ou guias espontaneamente.
-- Para criar uma regra duradoura, diga explicitamente (ex.: *"a partir de agora, sempre X"*).
+- Para criar uma regra duradoura, diga explicitamente (ex.: _"a partir de agora, sempre X"_).
 - Quando um problema se repete, o orquestrador prioriza checagem automática antes de texto novo (`ia/manutencao.md`) e propõe a mudança para sua aprovação.

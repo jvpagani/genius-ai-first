@@ -98,20 +98,26 @@ Resumo:
 <o que foi implementado ou ajustado, em 1 a 3 linhas>
 
 Verificação:
+
 - `<comando>` → <resultado>
 
 Escolhas relevantes:
+
 - <decisão técnica ou de comportamento tomada em aberto, com justificativa>
 
 Contestações:
+
 - <ID/título do achado>: <prova objetiva de por que o código está correto>
 
 Atualização de mapa sugerida:
+
 - <somente se criou, moveu ou removeu capacidade macro em src/ ou globals/: seção · **Nome** — propósito em 1 frase (`caminho/`)>
 
 Alertas de base:
+
 - <somente se encontrou dívida grave, armadilha do Autódromo não documentada ou conflito de regras: caminho + efeito>
 
 Bloqueio:
+
 - <o que impede, por quê e sua recomendação>
 ```

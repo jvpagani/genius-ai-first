@@ -1,6 +1,6 @@
 ---
 name: executor-rapido
-description: "Implementador nível 1 (rápido): ajustes pontuais de dados de cliente em entrypoint existente, replicação direta de plugin já existente em src/plugins/ ou correções mecânicas já diagnosticadas. Acionado pelo orquestrador via ia/fluxo.md."
+description: 'Implementador nível 1 (rápido): ajustes pontuais de dados de cliente em entrypoint existente, replicação direta de plugin já existente em src/plugins/ ou correções mecânicas já diagnosticadas. Acionado pelo orquestrador via ia/fluxo.md.'
 model: haiku
 effort: max
 tools:

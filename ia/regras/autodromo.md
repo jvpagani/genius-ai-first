@@ -48,20 +48,20 @@ Todo plugin identifica explicitamente o produto do Autódromo onde atua e respei
 
 - **Códigos oficiais de produto (lista única):**
 
-| Código | Produto do Autódromo |
-| :--- | :--- |
-| `sd` | Showroom Digital |
-| `ws` | Workspace |
-| `ps` | Portal de Seminovos |
-| `pg` | Portal de Grupo |
-| `pm` | Portal de Marcas |
-| `lp` | Landing Page |
-| `pa` | Portal de Assinatura |
-| `pc` | Portal de Consórcios |
-| `lm` | Showroom Multimarcas |
-| `ts` | Turbo Store |
-| `blog` | Blog |
-| `all` | Todos os produtos do cliente |
+| Código | Produto do Autódromo         |
+| :----- | :--------------------------- |
+| `sd`   | Showroom Digital             |
+| `ws`   | Workspace                    |
+| `ps`   | Portal de Seminovos          |
+| `pg`   | Portal de Grupo              |
+| `pm`   | Portal de Marcas             |
+| `lp`   | Landing Page                 |
+| `pa`   | Portal de Assinatura         |
+| `pc`   | Portal de Consórcios         |
+| `lm`   | Showroom Multimarcas         |
+| `ts`   | Turbo Store                  |
+| `blog` | Blog                         |
+| `all`  | Todos os produtos do cliente |
 
 - **Gerações observadas no Autódromo (acessadas exclusivamente via `src/autodromo/`):**
   - **Autódromo Clássico:** expõe metadados em tags `<meta>` (`auto_api_channel`, `auto_api_token`, `channel_pack`, `auto_layer_*`), configurações em atributos `data-*`, componentes e hooks em `window` e APIs em `api.autodromo.app`.

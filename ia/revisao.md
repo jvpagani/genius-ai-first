@@ -62,9 +62,11 @@ Objetivo:
 <o que o humano pediu, expresso como resultado verificável, e os sinais de risco presentes>
 
 Critérios de aceitação:
+
 - <critérios do pedido e implicações diretas>
 
 Escolhas e evidências declaradas:
+
 - <decisões relevantes tomadas em aberto, evidências conferidas do Autódromo e caminhos protegidos autorizados>
 
 Base da mudança:
@@ -72,9 +74,11 @@ Base da mudança:
 <Ciclos 2 a 5: rode `git diff <tree-anterior> <tree-atual>` para inspecionar exclusivamente as correções>
 
 Escopo de regras:
+
 - <arquivos de ia/regras/ aplicáveis aos arquivos modificados>
 
 Achados anteriores:
+
 - <somente nos ciclos 2 a 5: lista dos achados bloqueantes pendentes do ciclo anterior>
 ```
 
@@ -95,12 +99,12 @@ Ao receber `Bloquear:`, o orquestrador arbitra com evidência — nunca repassan
 
 O teto absoluto é de **5 ciclos de revisão** (`Inconclusivo:` não conta; repita uma vez com instância nova e, se persistir, reporte na entrega).
 
-| Ciclo | Escopo permitido do Revisor | Controle |
-| :--- | :--- | :--- |
-| **Ciclo 1** | Auditoria completa da mudança | Baseline de qualidade |
-| **Ciclo 2** | Somente bloqueios do Ciclo 1 + regressões no `git diff <tree-1> <tree-2>` | Proibido caçar defeito novo em código inalterado |
-| **Gate pós-ciclo 2** | **Alerta obrigatório ao Orquestrador** antes do Ciclo 3 | Triagem de causa raiz (seção 5.1) |
-| **Ciclos 3 a 5** | Somente bloqueios pendentes + regressões no diff entre snapshots | Convergência monotônica obrigatória (seção 5.2) |
+| Ciclo                | Escopo permitido do Revisor                                               | Controle                                         |
+| :------------------- | :------------------------------------------------------------------------ | :----------------------------------------------- |
+| **Ciclo 1**          | Auditoria completa da mudança                                             | Baseline de qualidade                            |
+| **Ciclo 2**          | Somente bloqueios do Ciclo 1 + regressões no `git diff <tree-1> <tree-2>` | Proibido caçar defeito novo em código inalterado |
+| **Gate pós-ciclo 2** | **Alerta obrigatório ao Orquestrador** antes do Ciclo 3                   | Triagem de causa raiz (seção 5.1)                |
+| **Ciclos 3 a 5**     | Somente bloqueios pendentes + regressões no diff entre snapshots          | Convergência monotônica obrigatória (seção 5.2)  |
 
 ### 5.1 Triagem obrigatória após o Ciclo 2
 

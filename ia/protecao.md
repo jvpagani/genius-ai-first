@@ -8,11 +8,11 @@ Substitui prompts interativos constantes (`Edit(...)` em `permissions.ask`) por 
 
 ## 1. Separação por tipo de risco
 
-| Categoria | Exemplos | Mecanismo |
-| :--- | :--- | :--- |
-| **Comando destrutivo ou irreversível** | `git push --force`, `git reset --hard`, `git clean -fd` | Bloqueio duro em `.claude/settings.json` (`permissions.deny`) |
-| **Arquivos da pipeline** | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.codex/`, `.agents/`, `.agent/`, `ia/` | Contrato estrito: subagentes nunca editam; orquestrador só altera via `ia/manutencao.md` |
-| **Caminhos protegidos do projeto** | Manifestos/locks, configs de tipos/lint/build/testes, CI/CD, `src/`, `globals/`, `tools/` | Lista declarativa em `ia/fatos.md` + autorização explícita na delegação + Diff Gate + Revisão independente + destaque na entrega |
+| Categoria                              | Exemplos                                                                                   | Mecanismo                                                                                                                        |
+| :------------------------------------- | :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **Comando destrutivo ou irreversível** | `git push --force`, `git reset --hard`, `git clean -fd`                                    | Bloqueio duro em `.claude/settings.json` (`permissions.deny`)                                                                    |
+| **Arquivos da pipeline**               | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.codex/`, `.agents/`, `.agent/`, `ia/` | Contrato estrito: subagentes nunca editam; orquestrador só altera via `ia/manutencao.md`                                         |
+| **Caminhos protegidos do projeto**     | Manifestos/locks, configs de tipos/lint/build/testes, CI/CD, `src/`, `globals/`, `tools/`  | Lista declarativa em `ia/fatos.md` + autorização explícita na delegação + Diff Gate + Revisão independente + destaque na entrega |
 
 ---
 

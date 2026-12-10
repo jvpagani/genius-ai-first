@@ -12,12 +12,12 @@ O orquestrador **nunca** cria, amplia ou edita regras, guias ou checklists por i
 
 ### Únicos gatilhos válidos para alterar `ia/` ou arquivos raiz da pipeline
 
-| Gatilho | Quem aprova | O que pode mudar |
-| :--- | :--- | :--- |
-| **Instrução duradoura explícita do humano** (*"a partir de agora, sempre X"*) | Já aprovado pelo pedido | A regra ou instrução pedida |
-| **Atualização estritamente factual** (novo comando verificado, novo caminho protegido, nova armadilha real do Autódromo, nova capacidade macro em `src/` ou `globals/`) | Orquestrador, declarando na entrega | `ia/fatos.md` ou 1 linha em `ia/mapa.md` |
-| **Referência quebrada** (caminho, título ou ID alterado em refatoração) | Orquestrador, declarando na entrega | Apenas a correção da referência |
-| **Falha recorrente da pipeline** (mesmo erro ocorreu 2+ vezes ou instrução causou quebra) | **Proposta ao humano** (nunca aplicar em silêncio) | Ajuste proposto após passar pela Escada de Remédios |
+| Gatilho                                                                                                                                                                 | Quem aprova                                        | O que pode mudar                                    |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------- | :-------------------------------------------------- |
+| **Instrução duradoura explícita do humano** (_"a partir de agora, sempre X"_)                                                                                           | Já aprovado pelo pedido                            | A regra ou instrução pedida                         |
+| **Atualização estritamente factual** (novo comando verificado, novo caminho protegido, nova armadilha real do Autódromo, nova capacidade macro em `src/` ou `globals/`) | Orquestrador, declarando na entrega                | `ia/fatos.md` ou 1 linha em `ia/mapa.md`            |
+| **Referência quebrada** (caminho, título ou ID alterado em refatoração)                                                                                                 | Orquestrador, declarando na entrega                | Apenas a correção da referência                     |
+| **Falha recorrente da pipeline** (mesmo erro ocorreu 2+ vezes ou instrução causou quebra)                                                                               | **Proposta ao humano** (nunca aplicar em silêncio) | Ajuste proposto após passar pela Escada de Remédios |
 
 ---
 
