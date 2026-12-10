@@ -51,5 +51,6 @@ Leia apenas o estritamente aplicável ao escopo da tarefa:
 | Engenharia e TypeScript | `ia/regras/base.md` | Toda alteração em código ou configuração executável |
 | Estrutura, nomes e anti-duplicação | `ia/regras/estrutura.md` | Ao criar ou mover pastas/arquivos, clientes, metadados ou promover código |
 | Contrato com o Autódromo | `ia/regras/autodromo.md` | Toda customização de canal, adaptador do Autódromo, UI ou estilo injetado |
+| Visual e interface (frontend) | `ia/regras/visual.md` | Ao criar ou alterar componentes de UI, JSX/TSX, estilos, ícones ou animações |
 | Testes, build e publicação | `ia/regras/qualidade.md` | Ao escrever testes, ajustar build/checagens ou preparar entrega/publicação |
 | Análise inicial e decisões | `docs/analise-e-decisoes.md` | Apenas para contexto arquitetural de fundação (não é leitura obrigatória por tarefa) |

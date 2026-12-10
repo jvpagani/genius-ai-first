@@ -2,7 +2,7 @@
 name: executor-padrao
 description: "Implementador nível 2 (padrão): criação de plugin de cliente, promoção de solução reutilizável para src/plugins/, componentes de UI isolados, testes unitários/DOM e refatorações locais com autonomia técnica. Acionado pelo orquestrador via ia/fluxo.md."
 model: sonnet
-effort: high
+effort: medium
 tools:
   - Bash
   - Edit

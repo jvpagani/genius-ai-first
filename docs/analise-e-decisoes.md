@@ -78,8 +78,8 @@ O estado no commit `002309f` foi inspecionado antes da remoção na branch nova 
    - `client.ts` + `plugin.ts` validados por checagem de similaridade de slug + comando de inventário (`EST-04`);
    - Portão pré-criação obrigatório + Regra de Dois (`EST-05`: 2ª ocorrência promove para `src/plugins/`, nunca copia), combinado a ADRs curtos em `docs/decisoes/` e `autoMemoryEnabled: false`.
 4. **Idioma intencional por camada (`EST-03`):** documentação e UI em pt-BR; código e camadas técnicas (`src/`, `tools/`) em inglês; slugs de clientes e plugins (`clients/`, `globals/`) em português ASCII `kebab-case` (`<verbo-infinitivo>-<elemento>-<local>`) para coincidir diretamente com os chamados e evitar traduções concorrentes.
-5. **Regras curtas, coesas e sem empilhamento:** apenas 4 arquivos em `ia/regras/` (`base.md`, `estrutura.md`, `autodromo.md`, `qualidade.md`), mesclando princípios universais + TypeScript em `base.md` e prevendo poda do texto assim que as checagens determinísticas forem implementadas.
-6. **Subagentes com aliases oficiais do Claude Code:** `haiku` (`executor-rapido`), `sonnet` (`executor-padrao`) e `opus` (`executor-avancado` e `revisor`), evitando IDs versionados frágeis.
+5. **Regras curtas, coesas e sem empilhamento:** 5 arquivos em `ia/regras/` (`base.md`, `estrutura.md`, `autodromo.md`, `visual.md`, `qualidade.md`), mesclando princípios universais + TypeScript em `base.md`, trazendo as regras visuais de frontend adaptadas ao Genius em `visual.md` e prevendo poda do texto assim que as checagens determinísticas forem implementadas.
+6. **Subagentes com aliases oficiais do Claude Code e esforços calibrados:** `executor-rapido` (`haiku`, `effort: max`), `executor-padrao` (`sonnet`, `effort: medium`), `executor-avancado` (`opus`, `effort: medium`) e `revisor` (`opus`, `effort: xhigh`), evitando IDs versionados frágeis.
 
 ---
 

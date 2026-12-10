@@ -2,7 +2,7 @@
 name: revisor
 description: "Auditor independente somente leitura e com contexto limpo. Julga entregas prontas após o portão determinístico, seguindo protocolo anti-viés e foco nos riscos do Autódromo. Acionado pelo orquestrador via ia/revisao.md."
 model: opus
-effort: max
+effort: xhigh
 tools:
   - Bash
   - Glob

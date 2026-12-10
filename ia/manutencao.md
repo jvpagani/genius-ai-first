@@ -46,7 +46,7 @@ Uma regra nova só entra em `ia/regras/` se responder **sim** às três pergunta
 A pipeline não usa tetos arbitrários de linhas (que produzem abreviações crípticas). O controle anti-inchaço é qualitativo:
 
 - **`AGENTS.md`:** apenas papéis, leis invioláveis, precedência e roteamento mínimo. Zero regra detalhada de ferramenta ou framework.
-- **`ia/regras/`:** dividido por coesão (`base.md`, `estrutura.md`, `autodromo.md`, `qualidade.md`), sem empilhar regras concorrentes.
+- **`ia/regras/`:** dividido por coesão (`base.md`, `estrutura.md`, `autodromo.md`, `visual.md`, `qualidade.md`), sem empilhar regras concorrentes.
 - **Poda pelo linter:** ao implementar a configuração inicial e novas checagens determinísticas, regras 100% garantidas por ferramenta sem julgamento caso a caso são podadas do texto em `ia/regras/`.
 - **`ia/mapa.md`:** sempre em granularidade macro (1 linha por capacidade compartilhada + pasta de entrada), sem jamais descrever código ou assinaturas.
 

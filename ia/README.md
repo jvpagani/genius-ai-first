@@ -44,6 +44,7 @@ ia/
     ├── base.md        # Engenharia e TypeScript estrito
     ├── estrutura.md   # Pastas, nomes, registro de clientes e Regra de Dois
     ├── autodromo.md   # Contrato técnico com a plataforma Autódromo
+    ├── visual.md      # Regras visuais, JSX, Tailwind/twMerge, ícones e acessibilidade
     └── qualidade.md   # Testes, checagens determinísticas, build e publicação
 ```
 
