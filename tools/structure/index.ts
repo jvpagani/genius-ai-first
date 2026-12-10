@@ -22,6 +22,7 @@ const rootFiles = new Set([
   'pnpm-workspace.yaml',
   'prettier.config.ts',
   'README.md',
+  'tsconfig.browser.json',
   'tsconfig.json',
   'vitest.config.ts',
 ]);
@@ -77,8 +78,14 @@ const sourceUnitFiles = new Set(['index.test.ts', 'index.test.tsx', 'index.ts', 
 
 const toolUnitFiles = new Set(['index.test.ts', 'index.ts']);
 
-const unitFilesOf = (path: string): ReadonlySet<string> =>
-  path.startsWith('tools/') ? toolUnitFiles : sourceUnitFiles;
+const interfaceUnitFiles = new Set([...sourceUnitFiles, 'index.css']);
+
+const unitFilesOf = (path: string): ReadonlySet<string> => {
+  if (path.startsWith('tools/')) {
+    return toolUnitFiles;
+  }
+  return path.startsWith('src/ui/') ? interfaceUnitFiles : sourceUnitFiles;
+};
 
 const checkUnitFile = (path: string, segments: readonly string[]): Issue[] => {
   const fileName = segments.at(-1) ?? '';

@@ -22,7 +22,7 @@ Nenhuma capacidade implementada ainda.
 
 ## Primitivos de interface (`src/ui/`)
 
-Nenhuma capacidade implementada ainda.
+- **Base de estilos e composição de classes** — tema Tailwind v4 com prefixo `tw:` e instância `twMerge` configurada para esse prefixo. (`src/ui/`)
 
 ## Plugins reutilizáveis (`src/plugins/`)
 

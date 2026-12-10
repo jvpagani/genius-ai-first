@@ -16,7 +16,7 @@ const { geniusPlugin } = await jiti.import<{ geniusPlugin: typeof GeniusPlugin }
 );
 
 const config: Linter.Config[] = defineConfig(
-  globalIgnores(['coverage/', 'dist/']),
+  globalIgnores(['.cache/', 'coverage/', 'dist/']),
   {
     linterOptions: {
       noInlineConfig: true,

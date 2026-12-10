@@ -6,6 +6,9 @@ commit-msg:
 pre-commit:
   parallel: true
   commands:
+    build:
+      glob: '*.{css,json,ts,tsx,yaml}'
+      run: pnpm build
     format:
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     knip:

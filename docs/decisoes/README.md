@@ -34,3 +34,7 @@ Esta pasta guarda decisões técnicas duradouras que o código sozinho não expl
 ## Índice
 
 - [Análise inicial e decisões da pipeline](../analise-e-decisoes.md) — fundação da pipeline AI-first do Genius.
+- [0001 · Bundler esbuild e validação de compatibilidade com o Autódromo](0001-bundler-e-compatibilidade-autodromo.md)
+- [0002 · Stack de UI e isolamento de CSS](0002-stack-de-ui-e-isolamento-de-css.md)
+- [0003 · URL pública dos bundles e trecho de injeção](0003-url-publica-e-trecho-de-injecao.md)
+- [0004 · Rebaixamento de desestruturação após o esbuild](0004-rebaixamento-de-desestruturacao.md)

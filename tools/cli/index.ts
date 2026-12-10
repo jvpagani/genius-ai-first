@@ -8,6 +8,7 @@ const { runCli } = await jiti.import<{ runCli: typeof RunCli }>('@/tools/cli/rou
 
 process.exitCode = await runCli(process.argv.slice(2), {
   cwd: process.cwd(),
+  env: process.env,
   stderr: (text) => {
     process.stderr.write(text);
   },

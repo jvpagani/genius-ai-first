@@ -6,13 +6,17 @@ export interface CapturedIo {
   stdout: () => string;
 }
 
-export const captureIo = (cwd: string): CapturedIo => {
+export const captureIo = (
+  cwd: string,
+  env: Readonly<Record<string, string | undefined>> = {},
+): CapturedIo => {
   const errors: string[] = [];
   const outputs: string[] = [];
 
   return {
     io: {
       cwd,
+      env,
       stderr: (text) => {
         errors.push(text);
       },

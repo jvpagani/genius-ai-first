@@ -13,7 +13,7 @@ describe('runCli', () => {
       const captured = captureIo(process.cwd());
 
       expect(await runCli(argv, captured.io)).toBe(1);
-      expect(captured.stderr()).toContain('Use: commit-msg, inventory, validate.');
+      expect(captured.stderr()).toContain('Use: build, commit-msg, inventory, snippet, validate.');
     },
   );
 

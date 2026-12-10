@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    ".cache",
+    "clients/*/*/*/plugin.ts",
+    "clients/*/client.ts",
+    "coverage",
+    "dist",
+    "globals/*/*/*/plugin.ts",
+    "node_modules"
+  ],
+  "include": [
+    "clients/**/*.ts",
+    "clients/**/*.tsx",
+    "globals/**/*.ts",
+    "globals/**/*.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
+}
