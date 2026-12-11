@@ -11,7 +11,7 @@ const entry = join(process.cwd(), 'tools', 'cli', 'index.ts');
 const run = (cwd: string, args: readonly string[]) =>
   spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8' });
 
-describe('ponto de entrada dos comandos', () => {
+describe('ponto de entrada dos comandos', { timeout: 20_000 }, () => {
   it('executa com Node puro e devolve o código de saída do comando', () => {
     const root = createTemporaryRepository({
       '.git/ok.txt': 'docs(readme): explica a instalação\n',

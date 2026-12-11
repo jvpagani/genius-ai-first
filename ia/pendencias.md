@@ -14,4 +14,4 @@ Nada listado aqui entra automaticamente em uma tarefa até que o humano peça ou
 
 ## Itens em aberto
 
-Nenhum item registrado.
+- `ia/regras/estrutura.md` (EST-07) · o texto diz que a pasta de unidade contém apenas `index.ts(x)` e teste, mas `pnpm validate` agora aceita `index.css` em unidades de `src/ui/` (folha de estilos do Tailwind) · aprovar o ajuste do texto da EST-07 para citar a exceção.

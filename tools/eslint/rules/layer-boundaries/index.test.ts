@@ -9,6 +9,16 @@ const global = 'globals/produtos/sd/exibir-selo-rodape';
 ruleTester.run('layer-boundaries', layerBoundaries, {
   invalid: [
     {
+      code: "import { buildPlugins } from '@/tools/build';\nexport const Aviso = () => <p>{String(buildPlugins)}</p>;",
+      errors: [{ messageId: 'boundary' }],
+      filename: repositoryFile(`${plugin}/entry.tsx`),
+    },
+    {
+      code: "import { checkImport } from '@/tools/architecture/imports';\nexport const Selo = () => <span>{String(checkImport)}</span>;",
+      errors: [{ messageId: 'boundary' }],
+      filename: repositoryFile('src/ui/selo/index.tsx'),
+    },
+    {
       code: "import { a } from '@/autodromo';",
       errors: [{ messageId: 'boundary' }],
       filename: repositoryFile('src/core/dom/query.ts'),

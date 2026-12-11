@@ -1,13 +1,11 @@
 import type { Command, CommandContext } from '@/tools/cli/context';
 
-import { commitMessageCommand } from '@/tools/cli/commit-msg';
-import { inventoryCommand } from '@/tools/cli/inventory';
-import { validateCommand } from '@/tools/cli/validate';
-
-const commands: Readonly<Record<string, Command>> = {
-  'commit-msg': commitMessageCommand,
-  inventory: inventoryCommand,
-  validate: validateCommand,
+const commands: Readonly<Record<string, () => Promise<Command>>> = {
+  build: async () => (await import('@/tools/cli/build')).buildCommand,
+  'commit-msg': async () => (await import('@/tools/cli/commit-msg')).commitMessageCommand,
+  inventory: async () => (await import('@/tools/cli/inventory')).inventoryCommand,
+  snippet: async () => (await import('@/tools/cli/snippet')).snippetCommand,
+  validate: async () => (await import('@/tools/cli/validate')).validateCommand,
 };
 
 export const runCli = async (
@@ -15,12 +13,13 @@ export const runCli = async (
   io: Omit<CommandContext, 'args'>,
 ): Promise<number> => {
   const [name = '', ...args] = argv;
-  const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+  const load = Object.hasOwn(commands, name) ? commands[name] : undefined;
 
-  if (command === undefined) {
+  if (load === undefined) {
     io.stderr(`Comando desconhecido "${name}". Use: ${Object.keys(commands).join(', ')}.\n`);
     return 1;
   }
 
+  const command = await load();
   return command({ ...io, args });
 };
