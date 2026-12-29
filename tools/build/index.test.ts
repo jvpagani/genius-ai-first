@@ -1,14 +1,68 @@
-import { existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import type * as FileSystem from 'node:fs/promises';
+
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as z from 'zod';
 
 import { toPosixPath } from '@/tools/architecture/areas';
 import { buildPlugins, type BuildReport } from '@/tools/build';
 import { cacheFolder } from '@/tools/build/cache';
+import { openFileLimit } from '@/tools/build/files';
 import { createTemporaryRepository, removeTemporaryRepositories } from '@/tools/testing/repository';
 
-afterEach(removeTemporaryRepositories);
+interface DiskActivity {
+  afterRead?: ((path: string) => void) | undefined;
+  open: number;
+  peak: number;
+  reads: string[];
+}
+
+const disk = vi.hoisted((): DiskActivity => ({ open: 0, peak: 0, reads: [] }));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const original = await importOriginal<typeof FileSystem>();
+  const tracked =
+    <Args extends unknown[], Result>(operation: (...args: Args) => Promise<Result>) =>
+    async (...args: Args): Promise<Result> => {
+      disk.open += 1;
+      disk.peak = Math.max(disk.peak, disk.open);
+      try {
+        return await operation(...args);
+      } finally {
+        disk.open -= 1;
+      }
+    };
+
+  return {
+    ...original,
+    copyFile: tracked(original.copyFile),
+    readdir: tracked(original.readdir),
+    readFile: tracked(async (path: string, encoding: BufferEncoding | null = null) => {
+      const content = await original.readFile(path, encoding);
+      disk.reads.push(toPosixPath(path));
+      disk.afterRead?.(toPosixPath(path));
+      return content;
+    }),
+    rm: tracked(original.rm),
+    writeFile: tracked(original.writeFile),
+  };
+});
+
+afterEach(() => {
+  disk.afterRead = undefined;
+  removeTemporaryRepositories();
+});
 
 const projectFiles = [
   'tsconfig.json',
@@ -456,5 +510,310 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
 
     expect(existsSync(join(root, cacheFolder, beta))).toBe(false);
     expect(existsSync(join(root, cacheFolder, alpha, 'record.json'))).toBe(true);
+  });
+
+  it('mantém o teto de arquivos abertos com muitos plugins, muitas entradas e concorrência alta', async () => {
+    const barrel = (area: string, total: number): Record<string, string> => ({
+      ...Object.fromEntries(
+        Array.from({ length: total }, (_value, index) => [
+          `src/plugins/${area}/item-${String(index)}/index.ts`,
+          `export const item${String(index)} = ${String(index)};\n`,
+        ]),
+      ),
+      [`src/plugins/${area}/index.ts`]: Array.from(
+        { length: total },
+        (_value, index) =>
+          `export { item${String(index)} } from '@/plugins/${area}/item-${String(index)}';\n`,
+      ).join(''),
+    });
+    const plugins = Array.from({ length: 8 }, (_value, index) => `exibir-aviso-${String(index)}`);
+    const root = repository({
+      ...barrel('comum', openFileLimit * 2),
+      ...Object.fromEntries(
+        plugins.flatMap((plugin) => Object.entries(barrel(plugin, openFileLimit))),
+      ),
+      ...Object.fromEntries(
+        plugins.map((plugin) => [
+          `clients/acme/sd/${plugin}/entry.ts`,
+          `import { item1 } from '@/plugins/comum';\nimport { item2 } from '@/plugins/${plugin}';\nconsole.log(item1 + item2);\n`,
+        ]),
+      ),
+      ...Object.fromEntries(
+        Array.from({ length: openFileLimit * 2 }, (_value, index) => [
+          `${cacheFolder}/clients/antigo/sd/plugin-${String(index)}/record.json`,
+          '{}',
+        ]),
+      ),
+    });
+    const measure = async () => {
+      disk.peak = 0;
+      disk.reads = [];
+      const report = await buildPlugins({ concurrency: plugins.length, root });
+      expect(report.failures).toStrictEqual([]);
+      return {
+        cached: report.artifacts.filter(({ cached }) => cached).length,
+        manifest: readDist(root, 'manifest.json'),
+        peak: disk.peak,
+        sharedReads: disk.reads.filter((path) => path.endsWith('/src/plugins/comum/index.ts')),
+      };
+    };
+
+    const first = await measure();
+    const second = await measure();
+
+    expect([first.cached, second.cached]).toStrictEqual([0, plugins.length]);
+    expect(first.peak).toBeLessThanOrEqual(openFileLimit);
+    expect(second.peak).toBeLessThanOrEqual(openFileLimit);
+    expect(second.sharedReads).toHaveLength(1);
+    expect(second.manifest).toBe(first.manifest);
+    expect(existsSync(join(root, cacheFolder, 'clients/antigo/sd/plugin-0'))).toBe(false);
+  });
+
+  it('registra o conteúdo compilado, e não o validado, quando a entrada muda durante o build', async () => {
+    const root = graphRepository();
+    const shared = join(root, 'src/core/formatar/index.ts');
+    const write = (suffix: string) => {
+      writeFileSync(shared, `export const formatar = (texto: string) => texto + '${suffix}';\n`);
+    };
+    await build(root);
+
+    write('-validado');
+    disk.afterRead = (path) => {
+      if (path === toPosixPath(shared)) {
+        disk.afterRead = undefined;
+        write('-compilado');
+      }
+    };
+    await build(root);
+    expect(readDist(root, `genius/${alpha}.js`)).toContain('-compilado');
+
+    write('-validado');
+    const report = await build(root);
+
+    expect(cachedFolders(report.artifacts)).toStrictEqual({ [alpha]: false, [beta]: true });
+    expect(readDist(root, `genius/${alpha}.js`)).toContain('-validado');
+  });
+
+  describe('com arquivo alterado durante a compilação', () => {
+    const shared = 'src/core/formatar/index.ts';
+    const stylesheet = 'src/ui/styles/index.css';
+    const formatter = (suffix: string): string =>
+      `export const formatar = (texto: string) => texto + '${suffix}';\n`;
+
+    const onRead = (steps: readonly { path: string; run: () => void }[]): void => {
+      const pending = [...steps];
+      disk.afterRead = (path) => {
+        const [step] = pending;
+        if (step !== undefined && path.endsWith(`/${step.path}`)) {
+          pending.shift();
+          step.run();
+        }
+      };
+    };
+
+    const expectDiscarded = (root: string, report: BuildReport, path: string, file: string) => {
+      expect(failuresOf(report)).toStrictEqual([path]);
+      expect(report.failures[0]?.message).toContain(
+        `Arquivo alterado durante a compilação (${file})`,
+      );
+      expect(report.failures[0]?.message).toContain('Rode o build novamente');
+      expect(existsSync(join(root, 'dist'))).toBe(false);
+      expect(existsSync(join(root, cacheFolder, alpha, 'record.json'))).toBe(false);
+    };
+
+    it('descarta o bundle quando uma entrada muda entre a compilação e o registro', async () => {
+      const root = graphRepository();
+      writeFileSync(join(root, shared), formatter('-antigo'));
+      onRead([
+        {
+          path: stylesheet,
+          run: () => {
+            writeFileSync(join(root, shared), formatter('-novo'));
+          },
+        },
+      ]);
+
+      const report = await build(root, alpha);
+      const next = await build(root, alpha);
+
+      expect(cachedFolders(next.artifacts)).toStrictEqual({ [alpha]: false });
+      expect(readDist(root, `genius/${alpha}.js`)).toContain('-novo');
+      expect(failuresOf(report)).toStrictEqual([`${alpha}/entry.ts`]);
+    });
+
+    it.each([
+      ['alterada enquanto o esbuild lê', '-novo'],
+      ['alterada e revertida', '-antigo'],
+    ])('descarta o bundle com entrada %s', async (_label, final) => {
+      const root = graphRepository();
+      writeFileSync(join(root, shared), formatter('-antigo'));
+      onRead([
+        {
+          path: shared,
+          run: () => {
+            writeFileSync(join(root, shared), formatter('-novo'));
+          },
+        },
+        {
+          path: stylesheet,
+          run: () => {
+            writeFileSync(join(root, shared), formatter(final));
+          },
+        },
+      ]);
+
+      expectDiscarded(root, await build(root, alpha), `${alpha}/entry.ts`, shared);
+
+      const next = await build(root, alpha);
+      const reused = await build(root, alpha);
+
+      expect(readDist(root, `genius/${alpha}.js`)).toContain(final);
+      expect(cachedFolders(next.artifacts)).toStrictEqual({ [alpha]: false });
+      expect(cachedFolders(reused.artifacts)).toStrictEqual({ [alpha]: true });
+    });
+
+    it('descarta o bundle quando a folha de estilos muda depois de lida pelo Tailwind', async () => {
+      const root = repository({
+        [`${alpha}/entry.ts`]: `document.body.className = 'tw:bg-marca';\n`,
+      });
+      onRead([
+        { path: stylesheet, run: () => undefined },
+        {
+          path: stylesheet,
+          run: () => {
+            writeFileSync(
+              join(root, stylesheet),
+              `${project[stylesheet] ?? ''}@theme { --color-marca: #123456; }\n`,
+            );
+          },
+        },
+      ]);
+
+      expectDiscarded(root, await build(root), `${alpha}/entry.ts`, stylesheet);
+
+      await build(root);
+      expect(readDist(root, `genius/${alpha}.js`)).toContain('--tw-color-marca: #123456');
+    });
+
+    it.each([
+      [
+        'link',
+        (root: string): string => {
+          const link = join(createTemporaryRepository({}), 'raiz');
+          symlinkSync(root, link, 'junction');
+          return link;
+        },
+      ],
+      [
+        'letra de unidade minúscula',
+        (root: string): string => root.replace(/^[A-Z]:/, (drive) => drive.toLowerCase()),
+      ],
+    ])('reaproveita o cache e detecta mudança com raiz por %s', async (_label, aliasOf) => {
+      const root = aliasOf(
+        repository({
+          [`${alpha}/entry.tsx`]: `import { render } from 'preact';\nimport { formatar } from '@/core/formatar';\nrender(<p className="tw:flex">{formatar('oi')}</p>, document.body);\n`,
+          [shared]: formatter('-antigo'),
+        }),
+      );
+      const readInputs = () =>
+        z
+          .object({ inputs: z.record(z.string(), z.string()) })
+          .parse(JSON.parse(readFileSync(join(root, cacheFolder, alpha, 'record.json'), 'utf8')))
+          .inputs;
+
+      const first = await build(root);
+      const inputs = readInputs();
+      const second = await build(root);
+
+      expect(first.failures).toStrictEqual([]);
+      expect(Object.values(inputs)).not.toContain('');
+      for (const name of [shared, stylesheet, '/preact/', '/tailwindcss/']) {
+        expect(Object.keys(inputs).some((path) => path.includes(name))).toBe(true);
+      }
+      expect(cachedFolders(second.artifacts)).toStrictEqual({ [alpha]: true });
+
+      for (const changed of [shared, stylesheet]) {
+        const content = readFileSync(join(root, changed), 'utf8');
+        writeFileSync(join(root, shared), formatter(`-antes-de-${String(changed.length)}`));
+        onRead([
+          { path: stylesheet, run: () => undefined },
+          {
+            path: stylesheet,
+            run: () => {
+              writeFileSync(join(root, changed), `${content}\n`);
+            },
+          },
+        ]);
+
+        const report = await build(root);
+
+        expect(failuresOf(report)).toStrictEqual([`${alpha}/entry.tsx`]);
+        expect(report.failures[0]?.message).toContain(`(${changed})`);
+        expect(existsSync(join(root, 'dist'))).toBe(false);
+        expect(cachedFolders((await build(root)).artifacts)).toStrictEqual({ [alpha]: false });
+      }
+    });
+
+    it('descarta tudo quando a configuração muda e é revertida', async () => {
+      const root = graphRepository();
+      const original = project['tsconfig.json'] ?? '';
+      const redirected = original.replace(
+        '"@/core": ["./src/core"]',
+        '"@/core": ["./src/core/outro"]',
+      );
+      expect(redirected).not.toBe(original);
+      mkdirSync(join(root, 'src/core/outro'));
+      writeFileSync(join(root, 'src/core/outro/index.ts'), formatter('-desviado'));
+      onRead([
+        {
+          path: 'tsconfig.json',
+          run: () => {
+            writeFileSync(join(root, 'tsconfig.json'), redirected);
+          },
+        },
+        {
+          path: stylesheet,
+          run: () => {
+            writeFileSync(join(root, 'tsconfig.json'), original);
+          },
+        },
+      ]);
+
+      const report = await build(root, alpha);
+      const next = await build(root, alpha);
+
+      expect(cachedFolders(next.artifacts)).toStrictEqual({ [alpha]: false });
+      expect(readDist(root, `genius/${alpha}.js`)).not.toContain('-desviado');
+      expect(failuresOf(report)).toStrictEqual(['tsconfig.json']);
+      expect(report.failures[0]?.message).toContain('Arquivo alterado durante a compilação');
+    });
+
+    it('preserva os plugins não afetados e termina mesmo que o arquivo mude a cada leitura', async () => {
+      const root = graphRepository();
+      let version = 0;
+      disk.afterRead = (path) => {
+        if (path.endsWith(`/${shared}`)) {
+          version += 1;
+          writeFileSync(join(root, shared), formatter(`-${String(version)}`));
+        }
+      };
+
+      expectDiscarded(root, await build(root), `${alpha}/entry.ts`, shared);
+      expect(version).toBe(2);
+      disk.afterRead = undefined;
+
+      const next = await build(root);
+      expect(cachedFolders(next.artifacts)).toStrictEqual({ [alpha]: false, [beta]: true });
+    });
+  });
+
+  it('concentra o acesso assíncrono a arquivos no módulo que aplica o teto', () => {
+    const folder = join(process.cwd(), 'tools/build');
+    const direct = readdirSync(folder, { recursive: true })
+      .map((name) => toPosixPath(String(name)))
+      .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+      .filter((name) => readFileSync(join(folder, name), 'utf8').includes('fs/promises'));
+
+    expect(direct).toStrictEqual(['files/index.ts']);
   });
 });

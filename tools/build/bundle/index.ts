@@ -1,13 +1,10 @@
-import { build, type BuildOptions, type Message } from 'esbuild';
+import { build, type BuildOptions, type Message, type Plugin } from 'esbuild';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { toPosixPath } from '@/tools/architecture/areas';
+import type { InputTracker } from '@/tools/build/inputs';
 
-export interface BundledEntry {
-  code: string;
-  inputs: string[];
-}
+import { toPosixPath } from '@/tools/architecture/areas';
 
 export const bundleOptions = {
   bundle: true,
@@ -57,7 +54,21 @@ const describeFailure = (error: unknown): string => {
   return error instanceof Error ? error.message : String(error);
 };
 
-export const bundleEntry = async (root: string, source: string): Promise<BundledEntry> => {
+const trackInputs = (track: InputTracker['track']): Plugin => ({
+  name: 'genius-entradas',
+  setup: (bundler) => {
+    bundler.onLoad({ filter: /.*/, namespace: 'file' }, async ({ path }) => {
+      await track(path);
+      return undefined;
+    });
+  },
+});
+
+export const bundleEntry = async (
+  root: string,
+  source: string,
+  track: InputTracker['track'],
+): Promise<string> => {
   let result;
 
   try {
@@ -66,6 +77,7 @@ export const bundleEntry = async (root: string, source: string): Promise<Bundled
       absWorkingDir: root,
       entryPoints: [join(root, source)],
       nodePaths: [toolingNodeModules],
+      plugins: [trackInputs(track)],
     });
   } catch (error) {
     throw new Error(`Falha de compilação:\n${describeFailure(error)}`, { cause: error });
@@ -80,5 +92,5 @@ export const bundleEntry = async (root: string, source: string): Promise<Bundled
     );
   }
 
-  return { code: result.outputFiles[0]?.text ?? '', inputs };
+  return result.outputFiles[0]?.text ?? '';
 };

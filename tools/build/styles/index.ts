@@ -1,11 +1,13 @@
 import { parseSync, traverse } from '@babel/core';
 import { transform } from 'esbuild';
-import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { compile } from 'tailwindcss';
 
+import type { InputTracker } from '@/tools/build/inputs';
+
 import { toPosixPath } from '@/tools/architecture/areas';
+import { readFile } from '@/tools/build/files';
 
 export interface CompiledStyles {
   css: string;
@@ -121,17 +123,25 @@ const resolveStylesheet = (id: string, base: string): string => {
 
 const hasRules = (css: string): boolean => css.replaceAll(/@layer[^{};]*;/g, '').trim() !== '';
 
-export const compileStyles = async (root: string, code: string): Promise<CompiledStyles> => {
+export const compileStyles = async (
+  root: string,
+  code: string,
+  track: InputTracker['track'] = () => Promise.resolve(),
+): Promise<CompiledStyles> => {
   const entry = join(root, stylesheetPath);
-  const dependencies = [entry];
-  const compiler = await compile(await readFile(entry, 'utf8'), {
+  const dependencies: string[] = [];
+  const readStylesheet = async (path: string): Promise<string> => {
+    dependencies.push(path);
+    await track(path);
+    return (await readFile(path)).toString('utf8');
+  };
+  const compiler = await compile(await readStylesheet(entry), {
     base: dirname(entry),
     loadModule: () =>
       Promise.reject(new Error('Plugins e configurações JS do Tailwind não são suportados.')),
     loadStylesheet: async (id, base) => {
       const path = resolveStylesheet(id, base);
-      dependencies.push(path);
-      return { base: dirname(path), content: await readFile(path, 'utf8'), path };
+      return { base: dirname(path), content: await readStylesheet(path), path };
     },
   });
   const minified = await transform(compiler.build(extractCandidates(code)), {

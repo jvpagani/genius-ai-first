@@ -1,9 +1,17 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import * as z from 'zod';
 
 import { toPosixPath } from '@/tools/architecture/areas';
+import {
+  createFolder,
+  listFolder,
+  openFileLimit,
+  readFile,
+  removePath,
+  writeFile,
+} from '@/tools/build/files';
+import { runWithConcurrency } from '@/tools/build/pool';
 
 export interface CachedArtifact {
   bytes: number;
@@ -24,7 +32,7 @@ type CacheRecord = z.output<typeof recordSchema>;
 export const hashContent = (content: Buffer | string): string =>
   createHash('sha256').update(content).digest('hex');
 
-const isMissingFile = (error: unknown): boolean =>
+export const isMissingFile = (error: unknown): boolean =>
   error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
 const readOptional = async (path: string): Promise<Buffer | undefined> => {
@@ -38,15 +46,36 @@ const readOptional = async (path: string): Promise<Buffer | undefined> => {
   }
 };
 
+type FileHasher = (path: string) => Promise<string>;
+
+const hashFile = async (root: string, path: string): Promise<string> => {
+  const content = await readOptional(resolve(root, path));
+  return content === undefined ? '' : hashContent(content);
+};
+
+export const createSnapshotHasher = (root: string): FileHasher => {
+  const hashes = new Map<string, Promise<string>>();
+
+  return (path) => {
+    const known = hashes.get(path);
+    if (known !== undefined) {
+      return known;
+    }
+    const hash = hashFile(root, path);
+    hashes.set(path, hash);
+    return hash;
+  };
+};
+
 export const hashFiles = async (
   root: string,
   paths: readonly string[],
+  hasher: FileHasher = (path) => hashFile(root, path),
 ): Promise<Record<string, string>> => {
-  const entries = await Promise.all(
-    paths.map(async (path) => {
-      const content = await readOptional(resolve(root, path));
-      return [path, content === undefined ? '' : hashContent(content)] as const;
-    }),
+  const entries = await runWithConcurrency(
+    paths,
+    openFileLimit,
+    async (path) => [path, await hasher(path)] as const,
   );
   return Object.fromEntries(entries.toSorted(([first], [second]) => (first < second ? -1 : 1)));
 };
@@ -72,8 +101,12 @@ const readRecord = async (path: string): Promise<CacheRecord | undefined> => {
   }
 };
 
-const sameInputs = async (root: string, recorded: Readonly<Record<string, string>>) => {
-  const current = await hashFiles(root, Object.keys(recorded));
+const sameInputs = async (
+  root: string,
+  recorded: Readonly<Record<string, string>>,
+  hasher: FileHasher | undefined,
+): Promise<boolean> => {
+  const current = await hashFiles(root, Object.keys(recorded), hasher);
   return Object.entries(recorded).every(([path, hash]) => hash !== '' && current[path] === hash);
 };
 
@@ -81,11 +114,12 @@ export const readCache = async (
   root: string,
   folder: string,
   fingerprint: string,
+  hasher?: FileHasher,
 ): Promise<CachedArtifact | undefined> => {
   const locations = locationsOf(root, folder);
   const record = await readRecord(locations.record);
 
-  if (record?.fingerprint !== fingerprint || !(await sameInputs(root, record.inputs))) {
+  if (record?.fingerprint !== fingerprint || !(await sameInputs(root, record.inputs, hasher))) {
     return undefined;
   }
 
@@ -113,8 +147,8 @@ export const writeCache = async (
     sha256: artifact.sha256,
   };
 
-  await mkdir(join(root, cacheFolder, folder), { recursive: true });
-  await rm(locations.record, { force: true });
+  await createFolder(join(root, cacheFolder, folder));
+  await removePath(locations.record);
   await writeFile(locations.code, entry.code);
   await writeFile(locations.record, `${JSON.stringify(record, null, 2)}\n`);
 
@@ -122,7 +156,7 @@ export const writeCache = async (
 };
 
 export const removeCache = async (root: string, folder: string): Promise<void> => {
-  await rm(join(root, cacheFolder, folder), { force: true, recursive: true });
+  await removePath(join(root, cacheFolder, folder));
 };
 
 export const pruneCache = async (root: string, keep: ReadonlySet<string>): Promise<void> => {
@@ -130,7 +164,7 @@ export const pruneCache = async (root: string, keep: ReadonlySet<string>): Promi
   let names: string[];
 
   try {
-    names = await readdir(base, { recursive: true });
+    names = await listFolder(base);
   } catch (error) {
     if (isMissingFile(error)) {
       return;
