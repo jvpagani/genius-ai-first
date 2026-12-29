@@ -1,4 +1,4 @@
-import { parseSync, traverse } from '@babel/core';
+import { traverse } from '@babel/core';
 import { transform } from 'esbuild';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
@@ -7,6 +7,7 @@ import { compile } from 'tailwindcss';
 import type { InputTracker } from '@/tools/build/inputs';
 
 import { toPosixPath } from '@/tools/architecture/areas';
+import { isStringRaw, parseBundle } from '@/tools/build/bundle-ast';
 import { readFile } from '@/tools/build/files';
 
 export interface CompiledStyles {
@@ -21,36 +22,20 @@ export const cssTarget = ['chrome111', 'edge111', 'firefox128', 'safari16.4'];
 const requireFromTooling = createRequire(import.meta.url);
 
 const runtimeStrings = (code: string): string[] => {
-  const ast = parseSync(code, {
-    babelrc: false,
-    browserslistConfigFile: false,
-    configFile: false,
-    sourceType: 'script',
-  });
-
-  if (ast === null) {
-    throw new Error('Não foi possível analisar o bundle para extrair as classes tw:.');
-  }
-
   const values: string[] = [];
 
-  traverse(ast, {
+  traverse(parseBundle(code), {
     StringLiteral: (path) => {
       values.push(path.node.value);
     },
     TemplateElement: (path) => {
       const { cooked, raw } = path.node.value;
       const template = path.parentPath.parentPath;
-      const tag = template.isTaggedTemplateExpression() ? template.get('tag') : undefined;
-      const isStringRaw =
-        tag?.isMemberExpression() === true &&
-        tag.get('object').isIdentifier({ name: 'String' }) &&
-        tag.get('property').isIdentifier({ name: 'raw' });
 
-      if (tag !== undefined) {
+      if (template.isTaggedTemplateExpression()) {
         values.push(raw);
       }
-      if (!isStringRaw && typeof cooked === 'string') {
+      if (!isStringRaw(template) && typeof cooked === 'string') {
         values.push(cooked);
       }
     },

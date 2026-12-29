@@ -19,6 +19,7 @@ import { toPosixPath } from '@/tools/architecture/areas';
 import { buildPlugins, type BuildReport } from '@/tools/build';
 import { cacheFolder } from '@/tools/build/cache';
 import { openFileLimit } from '@/tools/build/files';
+import { stylePrefixOf } from '@/tools/build/style-prefix';
 import { createTemporaryRepository, removeTemporaryRepositories } from '@/tools/testing/repository';
 
 interface DiskActivity {
@@ -78,6 +79,8 @@ const project = Object.fromEntries(
 const alpha = 'clients/acme/sd/exibir-aviso-topo';
 const beta = 'clients/acme/sd/contar-cliques-botao';
 const gamma = 'globals/produtos/ws/exibir-selo-rodape';
+
+const prefix = stylePrefixOf(alpha);
 
 const repository = (files: Readonly<Record<string, string>>): string =>
   createTemporaryRepository({ ...project, ...files });
@@ -310,8 +313,10 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
 
     expect(report.failures).toStrictEqual([]);
     const code = readDist(root, `genius/${alpha}.js`);
-    expect(code).toContain('.tw\\\\:p-4{padding:calc(var(--tw-spacing) * 4)!important}');
-    expect(code).toContain('.tw\\\\:hover\\\\:bg-red-500:hover');
+    expect(code).toContain(
+      `.${prefix}\\\\:p-4{padding:calc(var(--${prefix}-spacing) * 4)!important}`,
+    );
+    expect(code).toContain(`.${prefix}\\\\:hover\\\\:bg-red-500:hover`);
     expect(code).not.toMatch(/[{}]\.flex\{/);
     expect(code).not.toContain('preflight');
 
@@ -329,7 +334,7 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
     expect(window.document.querySelectorAll('style')).toHaveLength(1);
     expect(window.document.querySelectorAll('p')).toHaveLength(2);
     expect(window.document.querySelector('p')?.className).toBe(
-      'tw:flex tw:p-4 tw:hover:bg-red-500',
+      `${prefix}:flex ${prefix}:p-4 ${prefix}:hover:bg-red-500`,
     );
     expect(window.document.querySelector('p')?.textContent).toBe('Fechar');
     expect(window.document.querySelector('p svg.lucide')).not.toBeNull();
@@ -391,8 +396,8 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
     const css = window.document.querySelector('style')?.textContent ?? '';
     await window.happyDOM.close();
 
-    expect(css).toContain(String.raw`.tw\:before\:content-\[\'\2192\'\]:before{`);
-    expect(css).toMatch(/--tw-content:\s*"\\2192"\s*!important/);
+    expect(css).toContain(`.${prefix}${String.raw`\:before\:content-\[\'\2192\'\]:before{`}`);
+    expect(css).toMatch(new RegExp(`--${prefix}-content:${String.raw`\s*"\\2192"\s*!important`}`));
   });
 
   it.each([
@@ -413,28 +418,32 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
 
     expect(report.failures).toStrictEqual([]);
     const [classes, css] = (await injectedCss(readDist(root, `genius/${alpha}.js`))).split('\n');
-    expect(classes).toBe(String.raw`tw:before:content-['hello\_world'] tw:flex`);
-    expect(css).toContain(String.raw`.tw\:before\:content-\[\'hello\\_world\'\]:before{`);
-    expect(css).toMatch(/--tw-content:\s*"hello_world"\s*!important/);
+    expect(classes).toBe(`${prefix}${String.raw`:before:content-['hello\_world']`} ${prefix}:flex`);
+    expect(css).toContain(
+      `.${prefix}${String.raw`\:before\:content-\[\'hello\\_world\'\]:before{`}`,
+    );
+    expect(css).toMatch(
+      new RegExp(`--${prefix}-content:${String.raw`\s*"hello_world"\s*!important`}`),
+    );
     expect(css).not.toContain('hello world');
-    expect(css).toContain('.tw\\:flex{');
+    expect(css).toContain(`.${prefix}\\:flex{`);
   });
 
   it.each([
     [
       'innerHTML',
       `document.body.innerHTML = '<div class="tw:flex tw:p-2"><span class="tw:font-bold">oi</span></div>';`,
-      ['.tw\\:flex{', '.tw\\:p-2{', '.tw\\:font-bold{'],
+      ['flex', 'p-2', 'font-bold'],
     ],
     [
       'insertAdjacentHTML com template',
       'const n = document.title.length;\ndocument.body.insertAdjacentHTML("beforeend", `<p class="tw:text-sm tw:mt-4">${String(n)}</p>`);',
-      ['.tw\\:text-sm{', '.tw\\:mt-4{'],
+      ['text-sm', 'mt-4'],
     ],
     [
       'dangerouslySetInnerHTML do Preact',
       "import { render } from 'preact';\nrender(<div dangerouslySetInnerHTML={{ __html: '<svg class=\"tw:size-4\"></svg>' }} />, document.body);",
-      ['.tw\\:size-4{'],
+      ['size-4'],
     ],
   ])(
     'gera as regras de classes em marcação dentro de strings (%s)',
@@ -446,7 +455,7 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
       expect(report.failures).toStrictEqual([]);
       const css = await injectedCss(readDist(root, `genius/${alpha}.js`));
       for (const rule of rules) {
-        expect(css).toContain(rule);
+        expect(css).toContain(`.${prefix}\\:${rule}{`);
       }
     },
   );
@@ -464,12 +473,192 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
     expect(existsSync(join(root, 'dist'))).toBe(false);
   });
 
+  describe('com dois plugins na mesma página', () => {
+    const stylesheet = 'src/ui/styles/index.css';
+    const withTheme = (theme: string): string => `${project[stylesheet] ?? ''}${theme}`;
+
+    const openPage = async () => {
+      const { Window } = await import('happy-dom');
+      return new Window({
+        settings: {
+          enableJavaScriptEvaluation: true,
+          suppressInsecureJavaScriptEnvironmentWarning: true,
+        },
+      });
+    };
+
+    const globalNamesOf = (css: string): string[] => [
+      ...new Set(
+        [
+          ...css.matchAll(/\.((?:\\.|[a-z])(?:\\.|[\w-])*)/g),
+          ...css.matchAll(/(--[\w-]+)/g),
+          ...css.matchAll(/@keyframes ([\w-]+)/g),
+          ...css.matchAll(/@layer ([^;{]+)/g),
+        ].flatMap(([, name]) => name?.split(',') ?? []),
+      ),
+    ];
+
+    it('não compartilha classe, variável, animação, camada nem @property entre os bundles', async () => {
+      const classes =
+        'tw:p-2 tw:md:p-8 tw:hover:shadow-lg tw:translate-x-2 tw:animate-spin tw:bg-red-500 tw:group';
+      const root = repository({
+        [`${alpha}/entry.ts`]: `document.body.insertAdjacentHTML('beforeend', '<p id="a" class="${classes}">a</p>');\n`,
+        [`${beta}/entry.ts`]: `document.body.insertAdjacentHTML('beforeend', '<p id="b" class="${classes}">b</p>');\n`,
+      });
+
+      expect((await build(root)).failures).toStrictEqual([]);
+      const window = await openPage();
+      window.eval(readDist(root, `genius/${alpha}.js`));
+      window.eval(readDist(root, `genius/${beta}.js`));
+      const [first = [], second = []] = [...window.document.querySelectorAll('style')].map(
+        ({ textContent }) => globalNamesOf(textContent),
+      );
+      const applied = ['a', 'b'].map(
+        (id) => window.document.getElementById(id)?.className.split(' ') ?? [],
+      );
+      await window.happyDOM.close();
+
+      expect(first.length).toBeGreaterThan(20);
+      expect(second).toHaveLength(first.length);
+      expect(first.filter((name) => second.includes(name))).toStrictEqual([]);
+      expect(applied[0]?.filter((name) => applied[1]?.includes(name))).toStrictEqual(['tw:group']);
+    });
+
+    it.each([
+      ['A antes de B', [alpha, beta]],
+      ['B antes de A', [beta, alpha]],
+    ])('preserva o estilo com temas de versões diferentes (%s)', async (_label, order) => {
+      const root = repository({
+        [`${alpha}/entry.ts`]: `document.body.insertAdjacentHTML('beforeend', '<p id="a" class="tw:p-2 tw:sm:p-8">a</p>');\n`,
+        [`${beta}/entry.ts`]: `document.body.insertAdjacentHTML('beforeend', '<p id="b" class="tw:p-2">b</p>');\n`,
+      });
+      writeFileSync(join(root, stylesheet), withTheme('@theme { --spacing: 4px; }\n'));
+      await build(root, alpha);
+      const codes = new Map([[alpha, readDist(root, `genius/${alpha}.js`)]]);
+      writeFileSync(join(root, stylesheet), withTheme('@theme { --spacing: 10px; }\n'));
+      await build(root, beta);
+      codes.set(beta, readDist(root, `genius/${beta}.js`));
+
+      const window = await openPage();
+      for (const plugin of order) {
+        window.eval(codes.get(plugin) ?? '');
+      }
+      const classesOf = (id: string) => window.document.getElementById(id)?.className ?? '';
+      const css = [...window.document.querySelectorAll('style')]
+        .map(({ textContent }) => textContent)
+        .join('');
+      const applied = [classesOf('a'), classesOf('b')];
+      await window.happyDOM.close();
+
+      expect(applied).toStrictEqual([
+        `${prefix}:p-2 ${prefix}:sm:p-8`,
+        `${stylePrefixOf(beta)}:p-2`,
+      ]);
+      expect(css).toContain(`--${prefix}-spacing: 4px`);
+      expect(css).toContain(`--${stylePrefixOf(beta)}-spacing: 10px`);
+      expect(css).not.toMatch(/--tw-spacing|\.tw\\:/);
+    });
+
+    it('resolve conflitos com twMerge, inclusive com classes do canal na mesma string', async () => {
+      const root = repository({
+        [`${alpha}/entry.ts`]: `import { twMerge } from '@/ui';\nconst ativo = document.title === '';\ndocument.body.className = twMerge('cartao tw:p-2 tw:hover:p-2', ativo && 'tw:p-4 tw:hover:p-8');\ndocument.body.title = twMerge('tw:m-2', 'tw:m-4');\n`,
+      });
+
+      const report = await build(root);
+
+      expect(report.failures).toStrictEqual([]);
+      expect((await injectedCss(readDist(root, `genius/${alpha}.js`))).split('\n')[0]).toBe(
+        `cartao ${prefix}:p-4 ${prefix}:hover:p-8`,
+      );
+    });
+
+    const novo = "const novo = document.title === '';\n";
+
+    it.each([
+      [
+        'marcação condicional aninhada',
+        `${novo}document.body.innerHTML = \`<div class="tw:grid">\${novo ? \`<span class="tw:flex">Oferta</span>\` : ''}</div>\`;`,
+        ['grid', 'flex'],
+      ],
+      [
+        'ícone constante reutilizado',
+        `const icone = '<svg class="tw:size-4"></svg>';\nfor (const nome of ['a', 'b']) document.body.insertAdjacentHTML('beforeend', \`<button class="tw:p-2">\${icone} \${nome}</button><i>\${icone}</i>\`);`,
+        ['p-2', 'size-4'],
+      ],
+      [
+        'função que devolve marcação',
+        `const selo = (texto: string) => \`<b class="tw:font-bold">\${texto}</b>\`;\ndocument.body.innerHTML = \`<p class="tw:p-2">\${selo('x')} \${selo('y')}</p>\`;`,
+        ['p-2', 'font-bold'],
+      ],
+      [
+        'concatenação condicional',
+        `${novo}document.body.innerHTML = '<div class="tw:grid">' + (novo ? '<span class="tw:flex">x</span>' : '') + '</div>';`,
+        ['grid', 'flex'],
+      ],
+      [
+        'lista acumulada',
+        `let itens = '';\nfor (const nome of ['a', 'b']) itens += \`<li class="tw:p-2">\${nome}</li>\`;\ndocument.body.innerHTML = \`<ul class="tw:grid">\${itens}</ul>\`;`,
+        ['grid', 'p-2'],
+      ],
+      [
+        'dangerouslySetInnerHTML aninhado',
+        `import { render } from 'preact';\n${novo}render(<div dangerouslySetInnerHTML={{ __html: \`<p class="tw:p-2">\${novo ? \`<b class="cartao tw:flex">Novo</b>\` : ''}</p>\` }} />, document.body);`,
+        ['p-2', 'flex'],
+      ],
+      [
+        'slots com nome de atributo de texto',
+        `import { render } from 'preact';\nconst Cartao = ({ estilos }: { estilos: Record<string, string> }) => <p class={estilos['title']}><b class={estilos['children']} /><i class={estilos['alt']} /><u class={estilos['placeholder']} /></p>;\nrender(<Cartao estilos={{ alt: 'tw:p-2', children: 'cartao tw:flex', placeholder: 'tw:p-4', title: 'tw:font-bold' }} />, document.body);`,
+        ['p-2', 'flex', 'p-4', 'font-bold'],
+      ],
+      [
+        'setAttribute com nome não literal',
+        `const definir = (alvo: Element, nome: string, valor: string) => { alvo.setAttribute(nome, valor); };\nconst caixa = document.createElement('div');\ndefinir(caixa, 'class', 'tw:size-4');\ndefinir(caixa, 'id', 'x');\ndocument.body.append(caixa);`,
+        ['size-4'],
+      ],
+      [
+        'append com marcação e método local error',
+        `const $ = (alvo: Element) => ({ append: (html: string) => { alvo.insertAdjacentHTML('beforeend', html); } });\nconst toast = { error: (classe: string) => { document.body.className = classe; } };\ntoast.error('tw:p-2');\n$(document.body).append('<p class="tw:flex">a</p>');`,
+        ['p-2', 'flex'],
+      ],
+      [
+        'emoji em templates com tag',
+        `const html = (partes: TemplateStringsArray, ...valores: unknown[]) => String.raw({ raw: partes }, ...valores);\ndocument.body.innerHTML = html\`<p class="tw:flex">🚗 \${1}</p>\` + String.raw\`🚗 <b class="tw:p-2">\${2}</b>\`;`,
+        ['flex', 'p-2'],
+      ],
+    ])('aplica no DOM o estilo do plugin: %s', async (_label, source, classes) => {
+      const root = repository({ [`${alpha}/entry.tsx`]: `${source}\n` });
+
+      const report = await build(root);
+
+      expect(report.failures).toStrictEqual([]);
+      const window = await openPage();
+      window.eval(readDist(root, `genius/${alpha}.js`));
+      await window.happyDOM.waitUntilComplete();
+      const css = window.document.querySelector('style')?.textContent ?? '';
+      const applied = [
+        ...new Set(
+          [...window.document.querySelectorAll('[class]')].flatMap(
+            (element) => element.getAttribute('class')?.split(' ') ?? [],
+          ),
+        ),
+      ].filter((name) => name !== 'cartao');
+      await window.happyDOM.close();
+
+      expect(applied.toSorted()).toStrictEqual(
+        classes.map((name) => `${prefix}:${name}`).toSorted(),
+      );
+      for (const name of classes) {
+        expect(css).toContain(`.${prefix}\\:${name}{`);
+      }
+    });
+  });
+
   it('recompila quando a folha de estilos base do Tailwind muda', async () => {
     const root = repository({
       [`${alpha}/entry.tsx`]: `document.body.className = 'tw:bg-marca';\n`,
     });
     await build(root);
-    expect(readDist(root, `genius/${alpha}.js`)).not.toContain('--tw-color-marca');
+    expect(readDist(root, `genius/${alpha}.js`)).not.toContain('-color-marca');
 
     writeFileSync(
       join(root, 'src/ui/styles/index.css'),
@@ -478,7 +667,7 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
     const report = await build(root);
 
     expect(cachedFolders(report.artifacts)).toStrictEqual({ [alpha]: false });
-    expect(readDist(root, `genius/${alpha}.js`)).toContain('--tw-color-marca: #123456');
+    expect(readDist(root, `genius/${alpha}.js`)).toContain(`--${prefix}-color-marca: #123456`);
   });
 
   it('exige a folha de estilos base quando há entrypoints', async () => {
@@ -692,7 +881,7 @@ describe('buildPlugins', { timeout: 30_000 }, () => {
       expectDiscarded(root, await build(root), `${alpha}/entry.ts`, stylesheet);
 
       await build(root);
-      expect(readDist(root, `genius/${alpha}.js`)).toContain('--tw-color-marca: #123456');
+      expect(readDist(root, `genius/${alpha}.js`)).toContain(`--${prefix}-color-marca: #123456`);
     });
 
     it.each([

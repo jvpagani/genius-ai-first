@@ -23,6 +23,9 @@ import { computeFingerprint, configurationPaths } from '@/tools/build/fingerprin
 import { createInputTracker, type InputTracker } from '@/tools/build/inputs';
 import { createManifest, type ManifestArtifact, manifestFile } from '@/tools/build/manifest';
 import { runWithConcurrency } from '@/tools/build/pool';
+import { scopeBundle } from '@/tools/build/scoped-bundle';
+import { scopeStyles } from '@/tools/build/scoped-styles';
+import { findPrefixCollisions, stylePrefixOf } from '@/tools/build/style-prefix';
 import { compileStyles, injectStyles, stylesheetPath } from '@/tools/build/styles';
 import { listRepositoryFiles } from '@/tools/repository/files';
 
@@ -91,10 +94,12 @@ const compileEntry = async (
     files.add(path);
     await tracker.track(path);
   };
-  const bundled = await bundleEntry(root, entry.source, track);
+  const prefix = stylePrefixOf(entry.folder);
+  const bundled = await bundleEntry(root, entry.source, prefix, track);
   const lowered = await lowerDestructuring(bundled);
-  const styles = await compileStyles(root, lowered, track);
-  const code = await injectStyles(`genius-style:${entry.folder}`, styles.css, lowered);
+  const styles = scopeStyles((await compileStyles(root, lowered, track)).css, prefix);
+  const scoped = scopeBundle(lowered, styles, prefix);
+  const code = await injectStyles(`genius-style:${entry.folder}`, styles.css, scoped);
   const incompatibility = checkAutodromoCompatibility(code);
 
   if (incompatibility !== undefined) {
@@ -183,9 +188,8 @@ export const buildPlugins = async ({
   await removePath(join(root, distFolder));
 
   const scope = filter === undefined ? undefined : normalizeFilter(filter);
-  const entries = discoverEntrypoints(listRepositoryFiles(root)).filter((entry) =>
-    matchesFilter(entry, scope),
-  );
+  const discovered = discoverEntrypoints(listRepositoryFiles(root));
+  const entries = discovered.filter((entry) => matchesFilter(entry, scope));
 
   if (scope !== undefined && entries.length === 0) {
     return {
@@ -194,10 +198,10 @@ export const buildPlugins = async ({
     };
   }
 
-  const duplicated = findDuplicatedEntrypoints(entries);
+  const conflicts = [...findDuplicatedEntrypoints(entries), ...findPrefixCollisions(discovered)];
 
-  if (duplicated.length > 0) {
-    return { artifacts: [], failures: duplicated };
+  if (conflicts.length > 0) {
+    return { artifacts: [], failures: conflicts };
   }
 
   if (entries.length > 0 && !existsSync(join(root, stylesheetPath))) {

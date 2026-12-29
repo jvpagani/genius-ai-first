@@ -67,6 +67,7 @@ const trackInputs = (track: InputTracker['track']): Plugin => ({
 export const bundleEntry = async (
   root: string,
   source: string,
+  stylePrefix: string,
   track: InputTracker['track'],
 ): Promise<string> => {
   let result;
@@ -75,6 +76,7 @@ export const bundleEntry = async (
     result = await build({
       ...bundleOptions,
       absWorkingDir: root,
+      define: { ...bundleOptions.define, GENIUS_STYLE_PREFIX: JSON.stringify(stylePrefix) },
       entryPoints: [join(root, source)],
       nodePaths: [toolingNodeModules],
       plugins: [trackInputs(track)],
