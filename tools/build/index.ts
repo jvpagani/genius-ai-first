@@ -1,15 +1,15 @@
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { Issue } from '@/tools/issue';
 
 import { toPosixPath } from '@/tools/architecture/areas';
 import { bundleEntry } from '@/tools/build/bundle';
 import {
+  type CachedArtifact,
   cachedCodePath,
-  hashFiles,
+  createSnapshotHasher,
   pruneCache,
   readCache,
   removeCache,
@@ -18,9 +18,14 @@ import {
 import { checkAutodromoCompatibility } from '@/tools/build/compatibility';
 import { lowerDestructuring } from '@/tools/build/destructuring';
 import { discoverEntrypoints, type PluginEntrypoint } from '@/tools/build/entries';
-import { computeFingerprint } from '@/tools/build/fingerprint';
+import { copyFile, createFolder, removePath, writeFile } from '@/tools/build/files';
+import { computeFingerprint, configurationPaths } from '@/tools/build/fingerprint';
+import { createInputTracker, type InputTracker } from '@/tools/build/inputs';
 import { createManifest, type ManifestArtifact, manifestFile } from '@/tools/build/manifest';
 import { runWithConcurrency } from '@/tools/build/pool';
+import { scopeBundle } from '@/tools/build/scoped-bundle';
+import { scopeStyles } from '@/tools/build/scoped-styles';
+import { findPrefixCollisions, stylePrefixOf } from '@/tools/build/style-prefix';
 import { compileStyles, injectStyles, stylesheetPath } from '@/tools/build/styles';
 import { listRepositoryFiles } from '@/tools/repository/files';
 
@@ -38,6 +43,16 @@ export interface BuildReport {
 interface BuiltArtifact extends ManifestArtifact {
   cached: boolean;
 }
+
+interface CompiledEntry {
+  code: string;
+  files: string[];
+}
+
+type EntryOutcome =
+  | { artifact: CachedArtifact; status: 'cached' }
+  | { compiled: CompiledEntry; status: 'compiled' }
+  | { message: string; status: 'failed' };
 
 type EntryResult = { artifact: BuiltArtifact; ok: true } | { issue: Issue; ok: false };
 
@@ -69,68 +84,83 @@ const findDuplicatedEntrypoints = (entries: readonly PluginEntrypoint[]): Issue[
     }));
 };
 
-const toRootRelative = (root: string, paths: readonly string[]): string[] =>
-  [...new Set(paths.map((path) => toPosixPath(relative(root, path))))].toSorted();
-
 const compileEntry = async (
   root: string,
   entry: PluginEntrypoint,
-  fingerprint: string,
-): Promise<ManifestArtifact> => {
-  const bundled = await bundleEntry(root, entry.source);
-  const lowered = await lowerDestructuring(bundled.code);
-  const styles = await compileStyles(root, lowered);
-  const code = await injectStyles(`genius-style:${entry.folder}`, styles.css, lowered);
+  tracker: InputTracker,
+): Promise<CompiledEntry> => {
+  const files = new Set<string>();
+  const track = async (path: string): Promise<void> => {
+    files.add(path);
+    await tracker.track(path);
+  };
+  const prefix = stylePrefixOf(entry.folder);
+  const bundled = await bundleEntry(root, entry.source, prefix, track);
+  const lowered = await lowerDestructuring(bundled);
+  const styles = scopeStyles((await compileStyles(root, lowered, track)).css, prefix);
+  const scoped = scopeBundle(lowered, styles, prefix);
+  const code = await injectStyles(`genius-style:${entry.folder}`, styles.css, scoped);
   const incompatibility = checkAutodromoCompatibility(code);
 
   if (incompatibility !== undefined) {
     throw new Error(incompatibility);
   }
 
-  const inputs = await hashFiles(root, [
-    ...bundled.inputs,
-    ...toRootRelative(root, styles.dependencies),
-  ]);
-  const artifact = await writeCache(root, entry.folder, { code, fingerprint, inputs });
-
-  return { ...artifact, output: entry.output, plugin: entry.folder, source: entry.source };
+  return { code, files: [...files] };
 };
 
 const processEntry = async (
   root: string,
   entry: PluginEntrypoint,
-  fingerprint: string,
-): Promise<EntryResult> => {
-  const cached = await readCache(root, entry.folder, fingerprint);
-
-  if (cached !== undefined) {
-    return {
-      artifact: {
-        ...cached,
-        cached: true,
-        output: entry.output,
-        plugin: entry.folder,
-        source: entry.source,
-      },
-      ok: true,
-    };
-  }
-
+  tracker: InputTracker,
+): Promise<EntryOutcome> => {
   try {
-    return {
-      artifact: { ...(await compileEntry(root, entry, fingerprint)), cached: false },
-      ok: true,
-    };
+    return { compiled: await compileEntry(root, entry, tracker), status: 'compiled' };
   } catch (error) {
-    await removeCache(root, entry.folder);
-    return {
-      issue: {
-        message: error instanceof Error ? error.message : String(error),
-        path: entry.source,
-      },
-      ok: false,
-    };
+    return { message: error instanceof Error ? error.message : String(error), status: 'failed' };
   }
+};
+
+const listedPathLimit = 5;
+
+const describeChanges = (names: readonly string[]): string => {
+  const listed = names.toSorted().slice(0, listedPathLimit).join(', ');
+  const hidden = names.length - listedPathLimit;
+  const summary = hidden > 0 ? `${listed} e mais ${String(hidden)}` : listed;
+  return `Arquivo alterado durante a compilação (${summary}); o resultado foi descartado. Rode o build novamente.`;
+};
+
+const storeEntry = async (
+  root: string,
+  entry: PluginEntrypoint,
+  outcome: EntryOutcome,
+  {
+    changed,
+    fingerprint,
+    tracker,
+  }: { changed: ReadonlySet<string>; fingerprint: string; tracker: InputTracker },
+): Promise<EntryResult> => {
+  const identity = { output: entry.output, plugin: entry.folder, source: entry.source };
+
+  if (outcome.status === 'cached') {
+    return { artifact: { ...outcome.artifact, ...identity, cached: true }, ok: true };
+  }
+
+  const outdated =
+    outcome.status === 'compiled' ? outcome.compiled.files.filter((path) => changed.has(path)) : [];
+
+  if (outcome.status === 'failed' || outdated.length > 0) {
+    await removeCache(root, entry.folder);
+    const message =
+      outcome.status === 'failed' ? outcome.message : describeChanges(outdated.map(tracker.nameOf));
+    return { issue: { message, path: entry.source }, ok: false };
+  }
+
+  const { code, files } = outcome.compiled;
+  const inputs = await tracker.hashTracked(files);
+  const artifact = await writeCache(root, entry.folder, { code, fingerprint, inputs });
+
+  return { artifact: { ...artifact, ...identity, cached: false }, ok: true };
 };
 
 const publish = async (
@@ -142,11 +172,11 @@ const publish = async (
 
   for (const artifact of artifacts) {
     const target = join(dist, artifact.output);
-    await mkdir(dirname(target), { recursive: true });
+    await createFolder(dirname(target));
     await copyFile(cachedCodePath(root, artifact.plugin), target);
   }
 
-  await mkdir(dist, { recursive: true });
+  await createFolder(dist);
   await writeFile(join(dist, manifestFile), createManifest(artifacts, filter));
 };
 
@@ -155,12 +185,11 @@ export const buildPlugins = async ({
   filter,
   root,
 }: BuildOptions): Promise<BuildReport> => {
-  await rm(join(root, distFolder), { force: true, recursive: true });
+  await removePath(join(root, distFolder));
 
   const scope = filter === undefined ? undefined : normalizeFilter(filter);
-  const entries = discoverEntrypoints(listRepositoryFiles(root)).filter((entry) =>
-    matchesFilter(entry, scope),
-  );
+  const discovered = discoverEntrypoints(listRepositoryFiles(root));
+  const entries = discovered.filter((entry) => matchesFilter(entry, scope));
 
   if (scope !== undefined && entries.length === 0) {
     return {
@@ -169,10 +198,10 @@ export const buildPlugins = async ({
     };
   }
 
-  const duplicated = findDuplicatedEntrypoints(entries);
+  const conflicts = [...findDuplicatedEntrypoints(entries), ...findPrefixCollisions(discovered)];
 
-  if (duplicated.length > 0) {
-    return { artifacts: [], failures: duplicated };
+  if (conflicts.length > 0) {
+    return { artifacts: [], failures: conflicts };
   }
 
   if (entries.length > 0 && !existsSync(join(root, stylesheetPath))) {
@@ -184,9 +213,43 @@ export const buildPlugins = async ({
     };
   }
 
-  const fingerprint = await computeFingerprint(root);
-  const results = await runWithConcurrency(entries, concurrency, (entry) =>
-    processEntry(root, entry, fingerprint),
+  const tracker = createInputTracker(root);
+  const fingerprint = await computeFingerprint(root, tracker);
+  const snapshotHasher = createSnapshotHasher(root);
+  const validated = await runWithConcurrency(entries, concurrency, async (entry) => ({
+    cached: await readCache(root, entry.folder, fingerprint, snapshotHasher),
+    entry,
+  }));
+  const processed = await runWithConcurrency(validated, concurrency, async ({ cached, entry }) => ({
+    entry,
+    outcome:
+      cached === undefined
+        ? await processEntry(root, entry, tracker)
+        : ({ artifact: cached, status: 'cached' } as const),
+  }));
+  const configuration = configurationPaths(root);
+  const changed = new Set(
+    await tracker.findChanged([
+      ...configuration,
+      ...processed.flatMap(({ outcome }) =>
+        outcome.status === 'compiled' ? outcome.compiled.files : [],
+      ),
+    ]),
+  );
+  const changedConfiguration = configuration.filter((path) => changed.has(path));
+
+  if (changedConfiguration.length > 0) {
+    return {
+      artifacts: [],
+      failures: changedConfiguration.map((path) => ({
+        message: describeChanges([tracker.nameOf(path)]),
+        path: tracker.nameOf(path),
+      })),
+    };
+  }
+
+  const results = await runWithConcurrency(processed, concurrency, ({ entry, outcome }) =>
+    storeEntry(root, entry, outcome, { changed, fingerprint, tracker }),
   );
   const failures = results.flatMap((result) => (result.ok ? [] : [result.issue]));
   const artifacts = results.flatMap((result) => (result.ok ? [result.artifact] : []));

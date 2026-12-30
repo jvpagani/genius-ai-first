@@ -150,7 +150,7 @@ tools/
         └── index.test.ts
 ```
 
-- **Exceções:** arquivos de contrato com nome fixo (`client.ts`, `plugin.ts`, `entry.ts(x)`), configurações da raiz (`EST-01`) e dados em `fixtures/`.
+- **Exceções:** arquivos de contrato com nome fixo (`client.ts`, `plugin.ts`, `entry.ts(x)`), configurações da raiz (`EST-01`), dados em `fixtures/` e `index.css` em unidades de `src/ui/` (folha de estilos do Tailwind).
 - **Verificação:** garantida por `pnpm validate` (estrutura) e `pnpm lint` (`genius/layer-boundaries`); a granularidade de cada unidade passa por revisão independente.
 
 > **Por quê:** uma pasta por unidade torna cada módulo localizável pelo nome, mantém o teste ao lado do código que ele cobre e impede pastas que crescem como depósito de arquivos soltos.

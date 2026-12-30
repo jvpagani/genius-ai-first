@@ -1,7 +1,7 @@
 # 0002 · Stack de UI e isolamento de CSS
 
 - **Data:** 2026-12-10
-- **Status:** Aceita
+- **Status:** Aceita (isolamento de CSS entre plugins alterado por 0005)
 
 ## Contexto
 

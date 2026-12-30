@@ -38,3 +38,4 @@ Esta pasta guarda decisões técnicas duradouras que o código sozinho não expl
 - [0002 · Stack de UI e isolamento de CSS](0002-stack-de-ui-e-isolamento-de-css.md)
 - [0003 · URL pública dos bundles e trecho de injeção](0003-url-publica-e-trecho-de-injecao.md)
 - [0004 · Rebaixamento de desestruturação após o esbuild](0004-rebaixamento-de-desestruturacao.md)
+- [0005 · Prefixo de estilos exclusivo por plugin](0005-prefixo-de-estilos-por-plugin.md)

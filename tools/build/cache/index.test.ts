@@ -1,9 +1,10 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   cacheFolder,
+  createSnapshotHasher,
   hashContent,
   hashFiles,
   pruneCache,
@@ -47,6 +48,22 @@ describe('cache do build', () => {
     writeFileSync(join(root, 'src/core/index.ts'), 'export const a = 2;\n');
 
     expect(await readCache(root, folder, 'v1')).toBeUndefined();
+
+    rmSync(join(root, 'src/core/index.ts'));
+
+    expect(await readCache(root, folder, 'v1')).toBeUndefined();
+  });
+
+  it('propaga erro de leitura que não seja arquivo ausente', async () => {
+    const { root } = await cachedRepository();
+
+    rmSync(join(root, 'src/core/index.ts'));
+    mkdirSync(join(root, 'src/core/index.ts'));
+
+    await expect(readCache(root, folder, 'v1')).rejects.toThrow('EISDIR');
+    await expect(readCache(root, folder, 'v1', createSnapshotHasher(root))).rejects.toThrow(
+      'EISDIR',
+    );
   });
 
   it('ignora registro corrompido ou bundle adulterado', async () => {
